@@ -16,11 +16,6 @@ on:
       - 'tools/**'
       - 'package.json'
       - '.github/workflows/update.yml'
-  # Самоподдерживающаяся цепочка: каждый завершённый прогон запускает следующий.
-  # Cron GitHub может опаздывать на 10-30 минут — цепочка держит ритм ~4-5 минут.
-  workflow_run:
-    workflows: ["Update data & deploy"]
-    types: [completed]
 
 permissions:
   contents: write
@@ -44,11 +39,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-
-      - name: Pace chain
-        if: github.event_name == 'workflow_run'
-        shell: bash
-        run: sleep 240
 
       - name: Restore previous data
         shell: bash
@@ -169,3 +159,23 @@ jobs:
           git add -A
           git commit -m "data $(date -u +%FT%TZ)"
           git push -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" data
+
+      # Самоподдерживающаяся цепочка: прогон сам запускает следующий через
+      # workflow_dispatch (workflow_run на себя GitHub запрещает). Пауза доводит
+      # возраст данных до ~4 минут; cron */5 остаётся запасным триггером.
+      - name: Chain next run
+        if: always()
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "${{ job.status }}" != "success" ]; then sleep 240; fi
+          AGE=$(node -e "
+            try {
+              const d = require('./dist/data.json');
+              console.log(Date.now() - Date.parse(d.generatedAt));
+            } catch { console.log(1e15); }
+          ")
+          WAIT=$(( (250000 - AGE + 999) / 1000 ))
+          if [ "$WAIT" -gt 0 ] && [ "$WAIT" -lt 600 ]; then sleep "$WAIT"; fi
+          gh workflow run update.yml -R "${{ github.repository }}" -f mode=auto
