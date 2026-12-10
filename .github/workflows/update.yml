@@ -16,6 +16,11 @@ on:
       - 'tools/**'
       - 'package.json'
       - '.github/workflows/update.yml'
+  # Самоподдерживающаяся цепочка: каждый завершённый прогон запускает следующий.
+  # Cron GitHub может опаздывать на 10-30 минут — цепочка держит ритм ~4-5 минут.
+  workflow_run:
+    workflows: ["Update data & deploy"]
+    types: [completed]
 
 permissions:
   contents: write
@@ -40,6 +45,11 @@ jobs:
         with:
           node-version: 22
 
+      - name: Pace chain
+        if: github.event_name == 'workflow_run'
+        shell: bash
+        run: sleep 240
+
       - name: Restore previous data
         shell: bash
         run: |
@@ -58,8 +68,26 @@ jobs:
             echo "no data branch yet — first run"
           fi
 
+      - name: Rate gate
+        id: gate
+        shell: bash
+        run: |
+          AGE=$(node -e "
+            try {
+              const d = require('./dist/data.json');
+              console.log(Date.now() - Date.parse(d.generatedAt));
+            } catch { console.log(1e15); }
+          ")
+          if [ "$AGE" -lt 250000 ]; then
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+            echo "data is fresh (${AGE} ms) — skipping scrape/deploy"
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Decide mode
         id: mode
+        if: steps.gate.outputs.skip != 'true'
         shell: bash
         run: |
           MODE="${{ github.event.inputs.mode }}"
@@ -78,6 +106,7 @@ jobs:
           echo "scrape mode: $MODE"
 
       - name: Scrape
+        if: steps.gate.outputs.skip != 'true'
         shell: bash
         run: |
           if [ "${{ steps.mode.outputs.mode }}" = "fast" ]; then
@@ -87,15 +116,18 @@ jobs:
           fi
 
       - name: Posters
+        if: steps.gate.outputs.skip != 'true'
         shell: bash
         run: |
           node tools/fetch-posters.mjs
           node tools/shrink-posters.mjs
 
       - name: Build
+        if: steps.gate.outputs.skip != 'true'
         run: node app/build.mjs
 
       - name: Sanity check
+        if: steps.gate.outputs.skip != 'true'
         shell: bash
         run: |
           node -e "
@@ -105,18 +137,22 @@ jobs:
           "
 
       - uses: actions/configure-pages@v5
+        if: steps.gate.outputs.skip != 'true'
         with:
           enablement: true
 
       - uses: actions/upload-pages-artifact@v3
+        if: steps.gate.outputs.skip != 'true'
         with:
           path: dist
 
       - name: Deploy to GitHub Pages
         id: deployment
+        if: steps.gate.outputs.skip != 'true'
         uses: actions/deploy-pages@v4
 
       - name: Persist data branch
+        if: steps.gate.outputs.skip != 'true'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
