@@ -1,0 +1,135 @@
+name: Update data & deploy
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'full | fast | auto'
+        default: 'auto'
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'app/**'
+      - 'tools/**'
+      - 'package.json'
+      - '.github/workflows/update.yml'
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: kino-update
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: windows-latest
+    timeout-minutes: 25
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Restore previous data
+        shell: bash
+        run: |
+          mkdir -p dist .cache
+          if git fetch --depth=1 origin data 2>/dev/null; then
+            for f in data.json geocode.json posters-small.json; do
+              case "$f" in data.json) dst="dist/$f";; *) dst=".cache/$f";; esac
+              if git show "origin/data:$f" > "$dst.tmp" 2>/dev/null; then
+                mv "$dst.tmp" "$dst"
+              else
+                rm -f "$dst.tmp"
+              fi
+            done
+            echo "previous data restored"
+          else
+            echo "no data branch yet — first run"
+          fi
+
+      - name: Decide mode
+        id: mode
+        shell: bash
+        run: |
+          MODE="${{ github.event.inputs.mode }}"
+          if [ -z "$MODE" ] || [ "$MODE" = "auto" ]; then
+            MODE=$(node -e "
+              const fs = require('fs');
+              try {
+                const d = JSON.parse(fs.readFileSync('dist/data.json', 'utf8'));
+                const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Moscow', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+                const age = Date.now() - Date.parse(d.lastFullAt || 0);
+                console.log(d.today === today && age < 50 * 60000 ? 'fast' : 'full');
+              } catch { console.log('full'); }
+            ")
+          fi
+          echo "mode=$MODE" >> "$GITHUB_OUTPUT"
+          echo "scrape mode: $MODE"
+
+      - name: Scrape
+        shell: bash
+        run: |
+          if [ "${{ steps.mode.outputs.mode }}" = "fast" ]; then
+            node src/refresh.mjs || node src/scrape.mjs 3
+          else
+            node src/scrape.mjs 3
+          fi
+
+      - name: Posters
+        shell: bash
+        run: |
+          node tools/fetch-posters.mjs
+          node tools/shrink-posters.mjs
+
+      - name: Build
+        run: node app/build.mjs
+
+      - name: Sanity check
+        shell: bash
+        run: |
+          node -e "
+            const d = require('./dist/data.json');
+            if (d.sessions.length < 1000) { console.error('too few sessions: ' + d.sessions.length); process.exit(1); }
+            console.log('sessions: ' + d.sessions.length);
+          "
+
+      - uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+      - name: Persist data branch
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          TMP=$(mktemp -d)
+          cp dist/data.json "$TMP/"
+          cp .cache/geocode.json "$TMP/" 2>/dev/null || true
+          cp .cache/posters-small.json "$TMP/" 2>/dev/null || true
+          cd "$TMP"
+          git init -b data .
+          git config user.name "kino-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -m "data $(date -u +%FT%TZ)"
+          git push -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" data
