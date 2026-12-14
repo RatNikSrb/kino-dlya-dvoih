@@ -3,38 +3,42 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Кино для двоих — почти пустые залы Москвы: оценка пустоты, цены за двоих, комфорт залов, план вечера и календарь.">
 <title>Кино для двоих — пустые залы Москвы</title>
 <script>
 (function(){
   var t='light';
   try{
     var q=new URLSearchParams(location.search).get('theme');
-    t=(q==='dark'||q==='light')?q:(localStorage.getItem('kino:theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'));
+    var mode=(q==='dark'||q==='light')?q:(localStorage.getItem('kino:theme')||'auto');
+    t=(mode==='dark'||mode==='light')?mode:(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+    document.documentElement.dataset.themeMode=mode;
   }catch(e){}
   document.documentElement.dataset.theme=t;
+  try{if(localStorage.getItem('kino:density')==='compact')document.documentElement.dataset.density='compact';}catch(e){}
 })();
 </script>
 <style>__LEAFLET_CSS__</style>
 <style>
 __FONTS__
 :root{
-  --paper:#f4f1ea; --card:#fffdf8; --card2:#faf7f0;
-  --ink:#221d16; --ink2:#5f584c; --ink3:#8b8375;
-  --line:#e3dccd; --line2:#cfc6b2;
-  --accent:#b23a26; --accent-deep:#96301f; --accent-soft:#f6e7e1; --on-accent:#fff;
-  --good:#2e7a4c; --mid:#b07f14; --bad:#b0402c;
-  --mapbg:#e9e4d8; --veil:rgba(255,253,248,.92); --mk-border:#fffdf8; --scrim:rgba(34,29,22,.42);
-  --disp:'Prata',Georgia,serif;
-  --ui:'Onest','Segoe UI',Tahoma,sans-serif;
-  --r:14px;
+  --paper:#f3efe6; --card:#fffcf6; --card2:#f8f4ea;
+  --ink:#201b14; --ink2:#5d564a; --ink3:#8b8375;
+  --line:#e2dbcb; --line2:#cdc4b0;
+  --accent:#ab3423; --accent-deep:#8e2b1d; --accent-soft:#f5e5df; --on-accent:#fff;
+  --good:#2e7a4c; --mid:#a97c12; --bad:#b0402c;
+  --mapbg:#e9e4d8; --veil:rgba(255,252,246,.93); --mk-border:#fffcf6; --scrim:rgba(32,27,20,.44);
+  --disp:'Yeseva One',Georgia,'Times New Roman',serif;
+  --ui:'Golos Text','Segoe UI',Tahoma,sans-serif;
+  --r:13px; --rail:236px;
 }
 html[data-theme=dark]{
-  --paper:#161310; --card:#1e1a16; --card2:#241f1a;
-  --ink:#ede6da; --ink2:#b6ac9c; --ink3:#8a8172;
-  --line:#2e2822; --line2:#413a30;
-  --accent:#d0684c; --accent-deep:#dd7f63; --accent-soft:#33221b; --on-accent:#211511;
-  --good:#79c091; --mid:#d9a441; --bad:#d9705c;
-  --mapbg:#201c18; --veil:rgba(22,19,16,.92); --mk-border:#1e1a16; --scrim:rgba(0,0,0,.6);
+  --paper:#14110d; --card:#1d1915; --card2:#241f19;
+  --ink:#ece4d8; --ink2:#b4aa9a; --ink3:#877e6f;
+  --line:#2d2721; --line2:#403930;
+  --accent:#d4694e; --accent-deep:#e08168; --accent-soft:#33211a; --on-accent:#201410;
+  --good:#7cc194; --mid:#d9a441; --bad:#d9705c;
+  --mapbg:#1e1a16; --veil:rgba(20,17,13,.93); --mk-border:#1d1915; --scrim:rgba(0,0,0,.62);
 }
 *{box-sizing:border-box}
 html,body{margin:0}
@@ -42,7 +46,7 @@ body{
   background:var(--paper);color:var(--ink);
   font:15px/1.5 var(--ui);
   -webkit-font-smoothing:antialiased;
-  display:flex;flex-direction:column;height:100vh;
+  display:grid;grid-template-columns:var(--rail) minmax(0,1fr);height:100vh;
 }
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
@@ -52,55 +56,132 @@ a{color:var(--accent);text-decoration:none}
 ::-webkit-scrollbar-thumb{background:var(--line2);border-radius:9px}
 ::-webkit-scrollbar-track{background:transparent}
 svg{display:block}
+.skip{position:absolute;left:-9999px;top:0;background:var(--card);padding:8px 14px;z-index:99}
+.skip:focus{left:8px}
+h1,h2,h3,h4{font-family:var(--disp);font-weight:400}
+.num{font-variant-numeric:tabular-nums}
 
-.top{
-  display:flex;align-items:center;gap:14px;
-  padding:12px 22px;border-bottom:1px solid var(--line);
+/* ---------- левый рельс-меню ---------- */
+.rail{
+  border-right:1px solid var(--line);background:var(--card2);
+  display:flex;flex-direction:column;padding:18px 14px 14px;overflow-y:auto;
 }
-.brand{font-family:var(--disp);font-size:20px;line-height:1.15;letter-spacing:.005em;white-space:nowrap}
-.brand span{display:block;font-family:var(--ui);font-size:11px;color:var(--ink3);letter-spacing:.02em;margin-top:2px}
-.search{position:relative;flex:1;max-width:420px;min-width:0}
-.search svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--ink3);pointer-events:none}
+.brand{font-family:var(--disp);font-size:21px;line-height:1.15;padding:0 8px;letter-spacing:.005em}
+.brand span{display:block;font-family:var(--ui);font-size:11px;color:var(--ink3);letter-spacing:.02em;margin-top:3px}
+.rail-nav{display:flex;flex-direction:column;gap:2px;margin-top:18px}
+.navitem{
+  display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;
+  color:var(--ink2);font-size:14px;text-align:left;width:100%;
+}
+.navitem svg{width:17px;height:17px;flex:0 0 auto;stroke:currentColor;fill:none;stroke-width:1.7}
+.navitem:hover{background:var(--card);color:var(--ink)}
+.navitem.on{background:var(--ink);color:var(--paper);font-weight:600}
+.navitem .n{
+  margin-left:auto;min-width:20px;height:18px;padding:0 6px;border-radius:9px;
+  background:var(--line);color:var(--ink2);font-size:11px;font-weight:600;line-height:18px;text-align:center;
+}
+.navitem.on .n{background:var(--accent);color:var(--on-accent)}
+.navitem .n:empty{display:none}
+.rail-foot{margin-top:auto;padding-top:16px;display:flex;flex-direction:column;gap:10px}
+.seg{display:flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{flex:1;padding:7px 4px;font-size:12px;color:var(--ink2)}
+.seg button.on{background:var(--ink);color:var(--paper);font-weight:600}
+.raillink{font-size:12.5px;color:var(--ink3);text-align:left;padding:2px 8px;border-bottom:1px solid transparent;align-self:flex-start}
+.raillink:hover{color:var(--accent)}
+.rail-status{font-size:11.5px;color:var(--ink3);padding:0 8px;line-height:1.5}
+.live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--good);margin-right:6px;animation:pulse 2.4s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* ---------- верхняя панель ---------- */
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.toolbar{
+  display:flex;align-items:center;gap:10px;padding:11px 20px;
+  border-bottom:1px solid var(--line);background:var(--paper);
+}
+#btn-menu{display:none}
+.brand-m{display:none;font-family:var(--disp);font-size:17px;white-space:nowrap;margin-right:auto}
+.search{position:relative;flex:0 1 380px;min-width:0}
+.search>svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--ink3);pointer-events:none}
 .search input[type=text]{
-  width:100%;padding:8px 12px 8px 34px;border-radius:999px;border:1px solid var(--line2);
+  width:100%;padding:8px 30px 8px 34px;border-radius:999px;border:1px solid var(--line2);
   background:var(--card);color:var(--ink);outline:none;font-size:13.5px;
 }
 .search input[type=text]:focus{border-color:var(--accent)}
 .search input::placeholder{color:var(--ink3)}
-.top-right{margin-left:auto;display:flex;align-items:center;gap:8px}
-.upd{font-size:12px;color:var(--ink3);white-space:nowrap;margin-right:6px}
-.upd.old{color:var(--mid)}
+.search .kbd{position:absolute;right:10px;top:50%;transform:translateY(-50%);font-size:10.5px;color:var(--ink3);border:1px solid var(--line2);border-radius:5px;padding:1px 5px;pointer-events:none}
+.suggest{
+  position:absolute;top:calc(100% + 6px);left:0;right:0;z-index:45;display:none;
+  background:var(--card);border:1px solid var(--line2);border-radius:12px;overflow:hidden;
+  box-shadow:0 10px 30px rgba(0,0,0,.18);max-height:340px;overflow-y:auto;
+}
+.suggest.open{display:block}
+.sg-h{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);padding:8px 12px 3px}
+.sg{display:flex;align-items:center;gap:9px;width:100%;padding:8px 12px;text-align:left;font-size:13.5px}
+.sg:hover,.sg.cur{background:var(--card2)}
+.sg .poster{width:26px;height:38px;border-radius:4px}
+.sg .poster.ph{font-size:13px}
+.sg small{display:block;color:var(--ink3);font-size:11.5px}
+.sg .t{min-width:0;flex:1}
+.dates{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0}
+.dates::-webkit-scrollbar{display:none}
+.tab{padding:7px 13px;border-radius:999px;font-size:13px;color:var(--ink2);border:1px solid transparent;white-space:nowrap}
+.tab:hover{background:var(--card);border-color:var(--line)}
+.tab.on{background:var(--ink);color:var(--paper);font-weight:600}
+#sort-top{width:auto;flex:0 0 auto;padding:7px 10px;border-radius:10px;border:1px solid var(--line2);background:var(--card);color:var(--ink2);font-size:13px;outline:none}
 .iconbtn{
   position:relative;width:36px;height:36px;border-radius:11px;border:1px solid var(--line2);
   background:var(--card);color:var(--ink2);display:grid;place-items:center;flex:0 0 auto;
 }
 .iconbtn:hover{border-color:var(--ink3);color:var(--ink)}
-.iconbtn svg{width:17px;height:17px}
+.iconbtn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8}
 .iconbtn .n{
   position:absolute;top:-5px;right:-5px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;
-  background:var(--accent);color:var(--on-accent);font-size:10.5px;font-weight:700;line-height:16px;text-align:center;
+  background:var(--accent);color:var(--on-accent);font-size:10.5px;font-weight:600;line-height:16px;text-align:center;
 }
 .iconbtn .n:empty{display:none}
 html[data-theme=light] .i-moon{display:none}
 html[data-theme=dark] .i-sun{display:none}
 
-.hero{padding:22px 22px 16px;border-bottom:1px solid var(--line)}
-.hero-in{max-width:940px;margin:0}
-.greet{font-size:12.5px;color:var(--ink3);letter-spacing:.03em;text-transform:uppercase}
-.hero h1{margin:4px 0 6px;font-family:var(--disp);font-size:29px;font-weight:400;line-height:1.22}
+/* ---------- контент ---------- */
+.content{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 430px}
+.feed{overflow-y:auto;min-width:0;padding:0 20px 30px}
+.feed-head{
+  position:sticky;top:0;z-index:6;background:var(--paper);
+  display:flex;align-items:baseline;gap:10px;padding:14px 0 10px;
+}
+.fh-t{font-size:15px;font-weight:600;font-family:var(--ui)}
+.fh-t b{color:var(--accent);font-weight:600;font-variant-numeric:tabular-nums}
+.fh-s{font-size:12.5px;color:var(--ink3)}
+#btn-reset2{margin-left:auto;font-size:12.5px;color:var(--ink3)}
+#btn-reset2:hover{color:var(--accent)}
+.panel{display:none}
+body[data-view=home] #p-home,body[data-view=sessions] #p-list,body[data-view=films] #p-films,
+body[data-view=cinemas] #p-cinemas,body[data-view=favs] #p-favs,body[data-view=plan] #p-plan{display:block}
+body[data-view=home] .mapwrap,body[data-view=films] .mapwrap,body[data-view=cinemas] .mapwrap,
+body[data-view=favs] .mapwrap,body[data-view=plan] .mapwrap{display:none}
+body[data-view=home] .content,body[data-view=films] .content,body[data-view=cinemas] .content,
+body[data-view=favs] .content,body[data-view=plan] .content{grid-template-columns:minmax(0,1fr)}
+body[data-view=map] .feed{display:none}
+body[data-view=map] .content{grid-template-columns:minmax(0,1fr)}
+body[data-view=home] .dates,body[data-view=plan] .dates,body[data-view=favs] .dates,
+body[data-view=home] #sort-top,body[data-view=plan] #sort-top,body[data-view=favs] #sort-top,body[data-view=map] #sort-top{display:none}
+
+/* ---------- главная: вечер ---------- */
+.hero{padding:6px 0 18px;border-bottom:1px solid var(--line)}
+.greet{font-size:11.5px;color:var(--ink3);letter-spacing:.09em;text-transform:uppercase}
+.hero h1{margin:6px 0 8px;font-size:31px;line-height:1.2;max-width:760px}
 .hero h1 b{color:var(--accent);font-weight:400}
-.hero-sub{font-size:13px;color:var(--ink2)}
-.hero-cta{display:flex;align-items:center;gap:16px;margin-top:14px;flex-wrap:wrap}
+.hero-sub{font-size:13px;color:var(--ink2);max-width:760px}
+.hero-cta{display:flex;align-items:center;gap:16px;margin-top:16px;flex-wrap:wrap}
 .cta{
   padding:12px 24px;border-radius:12px;background:var(--accent);color:var(--on-accent);
-  font-size:15px;font-weight:600;letter-spacing:.005em;white-space:nowrap;
-  box-shadow:0 1px 2px rgba(0,0,0,.18);
+  font-size:15px;font-weight:600;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.18);
 }
 .cta:hover{background:var(--accent-deep)}
 .linklike{font-size:13px;color:var(--ink3);border-bottom:1px solid var(--line2);padding-bottom:1px}
 .linklike:hover{color:var(--accent);border-color:var(--accent)}
-
-.cols{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:12px 22px;border-bottom:1px solid var(--line)}
+.cols{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:14px 0;border-bottom:1px solid var(--line)}
 .cols::-webkit-scrollbar{display:none}
 .colchip{
   display:flex;align-items:center;gap:7px;padding:7px 14px;border-radius:999px;
@@ -110,41 +191,20 @@ html[data-theme=dark] .i-sun{display:none}
 .colchip.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:600}
 .colchip .n{font-size:11.5px;color:var(--ink3);font-variant-numeric:tabular-nums}
 .colchip.on .n{color:var(--accent)}
+.colchip.zero{opacity:.55}
+.colchip.zero:hover{opacity:1}
+.block{padding:18px 0 4px}
+.block-h{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+.block-h h2{margin:0;font-size:19px}
+.block-h .n{font-size:12px;color:var(--ink3)}
+.block-h .all{margin-left:auto;font-size:12.5px;color:var(--ink3);border-bottom:1px solid var(--line2)}
+.block-h .all:hover{color:var(--accent);border-color:var(--accent)}
+.strip{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;scrollbar-width:thin}
+.strip .fcard{flex:0 0 150px}
+.home-cards{display:flex;flex-direction:column;gap:10px}
 
-.bar{display:flex;align-items:center;gap:12px;padding:10px 22px;border-bottom:1px solid var(--line)}
-.dates{
-  display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;
-  -webkit-mask-image:linear-gradient(90deg,#000 90%,transparent);
-  mask-image:linear-gradient(90deg,#000 90%,transparent);
-}
-.dates::-webkit-scrollbar{display:none}
-.tab{
-  padding:7px 14px;border-radius:999px;font-size:13.5px;color:var(--ink2);
-  border:1px solid transparent;white-space:nowrap;
-}
-.tab:hover{background:var(--card);border-color:var(--line)}
-.tab.on{background:var(--ink);color:var(--paper);font-weight:600}
-.viewswitch{display:flex;border:1px solid var(--line2);border-radius:999px;overflow:hidden;flex:0 0 auto}
-.viewswitch button{padding:7px 14px;font-size:13px;color:var(--ink2);background:var(--card)}
-.viewswitch button.on{background:var(--ink);color:var(--paper);font-weight:600}
-#sort-top{
-  width:auto;flex:0 0 auto;padding:7px 10px;border-radius:10px;border:1px solid var(--line2);
-  background:var(--card);color:var(--ink2);font-size:13px;outline:none;
-}
-
-.content{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 460px}
-.feed{overflow-y:auto;min-width:0;padding:0 22px 26px}
-.feed-head{
-  position:sticky;top:0;z-index:4;background:var(--paper);
-  display:flex;align-items:baseline;gap:10px;padding:14px 0 10px;
-  max-width:940px;margin:0;
-}
-.fh-t{font-size:15px;font-weight:600}
-.fh-t b{color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}
-.fh-s{font-size:12.5px;color:var(--ink3)}
-#btn-reset2{margin-left:auto;border:0;background:none;padding:4px 0;font-size:12.5px;color:var(--ink3)}
-#btn-reset2:hover{color:var(--accent)}
-.cards{display:flex;flex-direction:column;gap:10px;max-width:940px;margin:0}
+/* ---------- карточка сеанса ---------- */
+.cards{display:flex;flex-direction:column;gap:10px}
 .card{
   position:relative;display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:16px;align-items:start;
   background:var(--card);border:1px solid var(--line);border-radius:var(--r);
@@ -155,7 +215,7 @@ html[data-theme=dark] .i-sun{display:none}
 .poster{width:84px;height:120px;border-radius:9px;object-fit:cover;background:var(--card2);display:block}
 .poster.ph{display:grid;place-items:center;font-family:var(--disp);font-size:30px;color:var(--line2)}
 .info{min-width:0}
-.card h4{margin:0 0 3px;font-family:var(--disp);font-size:19px;font-weight:400;line-height:1.25;display:flex;gap:8px;align-items:flex-start}
+.card h4{margin:0 0 3px;font-size:19px;line-height:1.25;display:flex;gap:8px;align-items:flex-start}
 .card h4>span{flex:1;min-width:0}
 .meta{font-size:12.5px;color:var(--ink3)}
 .cinema{font-size:13px;color:var(--ink2);margin-top:6px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
@@ -165,40 +225,48 @@ html[data-theme=dark] .i-sun{display:none}
 .cinema [data-cinlink]:hover{color:var(--accent);border-color:var(--accent)}
 .tags{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:11.5px;color:var(--ink3)}
 .tags .pushkin{color:var(--accent)}
+.tags .cf{color:var(--ink2)}
 .side{display:flex;flex-direction:column;align-items:flex-end;gap:7px;min-width:132px}
 .when{text-align:right}
-.when .time{display:block;font-size:23px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.when .time{display:block;font-size:23px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
 .when .date{display:block;font-size:11.5px;color:var(--ink3);margin-top:1px}
 .when .soon{display:block;font-size:11.5px;color:var(--accent);margin-top:1px}
-.when .end{display:block;font-size:11.5px;color:var(--ink3);margin-top:1px}
 .occ{text-align:right;font-size:12px;font-weight:600}
 .occ span{font-weight:400;color:var(--ink3);margin-left:5px}
 .meter{display:block;width:76px;height:3px;border-radius:2px;background:var(--line);margin:4px 0 0 auto;overflow:hidden}
 .meter i{display:block;height:100%}
-.deal{display:flex;align-items:center;gap:12px}
+.deal{display:flex;align-items:center;gap:10px}
 .price{font-size:14.5px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
 .price.na{font-size:12.5px;font-weight:500;color:var(--ink2)}
 .price small{display:block;font-size:11px;color:var(--ink3);font-weight:400}
-.buy{
-  padding:8px 16px;border-radius:10px;background:var(--accent);color:var(--on-accent);
-  font-size:13px;font-weight:600;white-space:nowrap;
-}
+.buy{padding:8px 16px;border-radius:10px;background:var(--accent);color:var(--on-accent);font-size:13px;font-weight:600;white-space:nowrap}
 .buy:hover{background:var(--accent-deep)}
-.fav{
+.acts{display:flex;gap:2px}
+.fav,.planbtn{
   width:28px;height:28px;border-radius:50%;flex:0 0 auto;display:grid;place-items:center;
   color:var(--ink3);border:1px solid transparent;
 }
-.fav:hover{color:var(--accent);border-color:var(--line2)}
-.fav svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8}
+.fav:hover,.planbtn:hover{color:var(--accent);border-color:var(--line2)}
+.fav svg,.planbtn svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8}
 .fav.on{color:var(--accent)}
 .fav.on svg{fill:currentColor}
-.empty-state{padding:40px 20px;text-align:center;color:var(--ink3);font-size:14px;line-height:1.65}
+.planbtn.on{color:var(--accent)}
+.planbtn.on svg{fill:var(--accent-soft)}
+.empty-state{padding:36px 20px;text-align:center;color:var(--ink3);font-size:14px;line-height:1.65}
 .empty-state .row{justify-content:center;margin-top:14px}
-.empty-state .quiet{margin:0 4px}
+.group-h{
+  position:sticky;top:44px;z-index:5;background:var(--paper);
+  display:flex;align-items:baseline;gap:8px;padding:12px 0 6px;
+  font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--ink3);
+}
+.group-h b{color:var(--ink2);font-weight:600}
+#more{display:block;margin:14px auto 0;padding:9px 22px;border-radius:999px;border:1px solid var(--line2);background:var(--card);font-size:13px;color:var(--ink2)}
+#more:hover{border-color:var(--ink3);color:var(--ink)}
 
-.films{display:none;grid-template-columns:repeat(auto-fill,minmax(172px,1fr));gap:14px;max-width:940px;margin:0}
-body.films-view .films{display:grid}
-body.films-view .cards{display:none}
+/* ---------- афиша фильмами ---------- */
+.chipsrow{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:2px 0 12px}
+.chipsrow::-webkit-scrollbar{display:none}
+.films{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px}
 .fcard{
   position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);
   overflow:hidden;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.05);
@@ -206,25 +274,71 @@ body.films-view .cards{display:none}
 .fcard:hover{border-color:var(--line2);box-shadow:0 3px 10px rgba(0,0,0,.08)}
 .fcard .poster{width:100%;height:auto;aspect-ratio:2/3;border-radius:0}
 .fcard .poster.ph{font-size:44px}
+.badge{
+  position:absolute;top:8px;left:8px;z-index:2;padding:3px 8px;border-radius:7px;
+  background:var(--veil);border:1px solid var(--line2);font-size:10.5px;font-weight:600;color:var(--ink2);
+  backdrop-filter:blur(2px);
+}
+.badge.hot{color:var(--accent);border-color:var(--accent)}
 .fb{padding:10px 12px 12px}
 .fb-h{display:flex;gap:6px;align-items:flex-start}
 .fb-h h4{flex:1;min-width:0}
 .fb-h .fav{margin-top:-2px}
-.fb h4{margin:0 0 3px;font-family:var(--disp);font-size:16px;font-weight:400;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.fb h4{margin:0 0 3px;font-size:16px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .fb .meta{font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .frow{display:flex;justify-content:space-between;gap:8px;margin-top:7px;font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums}
 .frow b{font-weight:600}
 .fempty{font-size:11.5px;font-weight:600;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
+/* ---------- кинотеатры ---------- */
+.cinemas{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.ccard{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;
+  cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,.05);display:flex;flex-direction:column;gap:7px;
+}
+.ccard:hover{border-color:var(--line2);box-shadow:0 3px 10px rgba(0,0,0,.08)}
+.ccard h4{margin:0;font-size:17px;line-height:1.25;display:flex;align-items:flex-start;gap:8px}
+.ccard h4 .dot{width:8px;height:8px;border-radius:50%;margin-top:7px;flex:0 0 auto}
+.ccard h4 span{flex:1;min-width:0}
+.ccard .addr{font-size:12px;color:var(--ink3)}
+.ccard .mrow{display:flex;flex-wrap:wrap;gap:4px 8px;font-size:11.5px;color:var(--ink2)}
+.ccard .mrow .m{padding:2px 8px;border-radius:999px;background:var(--card2);border:1px solid var(--line)}
+.cstats{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.cstats b{font-weight:600;color:var(--ink)}
+.cbar{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.cbar i{display:block;height:100%}
+
+/* ---------- план вечера ---------- */
+.plan-sum{
+  display:flex;flex-wrap:wrap;gap:8px 22px;align-items:baseline;
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;margin-bottom:12px;
+}
+.plan-sum .big{font-family:var(--disp);font-size:22px}
+.plan-sum .k{font-size:12px;color:var(--ink3)}
+.plan-row{
+  display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;margin-bottom:8px;
+}
+.plan-row .pt{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;min-width:96px}
+.plan-row .pt small{display:block;font-size:11px;color:var(--ink3);font-weight:400}
+.plan-row .pi{min-width:0}
+.plan-row .pi h4{margin:0 0 2px;font-size:16px}
+.plan-row .pi .meta{font-size:12px}
+.plan-row .pa{display:flex;align-items:center;gap:8px}
+.plan-row .warn{grid-column:1/-1;font-size:11.5px;color:var(--mid)}
+.plan-actions{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 14px}
+
+/* ---------- карта ---------- */
 .mapwrap{position:relative;border-left:1px solid var(--line);min-height:0}
 #map{position:absolute;inset:0;z-index:1;background:var(--mapbg);outline:none}
 .leaflet-container{font:inherit;background:var(--mapbg)}
 #map.tiles-invert .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) saturate(.55) brightness(.82) contrast(.92)}
+#map.tiles-muted .leaflet-tile-pane{filter:saturate(.6) contrast(.96) brightness(1.02)}
 .leaflet-control-attribution{background:var(--veil)!important;color:var(--ink3)!important;font-size:10px!important}
 .leaflet-control-attribution a{color:var(--ink2)!important}
 .mk-wrap{background:none;border:none}
 .mk{
-  border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;
+  border-radius:50%;display:grid;place-items:center;font-weight:600;color:#fff;
   border:2px solid var(--mk-border);box-shadow:0 1px 5px rgba(0,0,0,.35);cursor:pointer;
   font-variant-numeric:tabular-nums;
 }
@@ -253,38 +367,56 @@ body.films-view .cards{display:none}
 .legend .bar{height:5px;border-radius:3px;margin:6px 0 4px;background:linear-gradient(90deg,var(--bad),var(--mid),var(--good))}
 .legend .ends{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink3)}
 .legend .hint{margin-top:6px;font-size:10.5px;color:var(--ink3)}
-.live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--good);margin-right:6px;animation:pulse 2.4s infinite}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
-body.map-view .content{grid-template-columns:minmax(0,1fr)}
-body.map-view .feed{display:none}
 
-.foot{border-top:1px solid var(--line);padding:9px 22px 11px;font-size:11.5px;color:var(--ink3);line-height:1.5}
+.foot{border-top:1px solid var(--line);padding:9px 20px 11px;font-size:11.5px;color:var(--ink3);line-height:1.5}
 .foot b{color:var(--ink2);font-weight:600}
 .foot-src{margin-top:3px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
 .src{display:inline-flex;align-items:center;gap:5px}
 .src .dot{width:7px;height:7px;border-radius:50%}
 .src.bad{opacity:.55}
 
+/* ---------- мобильный таб-бар ---------- */
+.tabbar{
+  display:none;position:fixed;left:0;right:0;bottom:0;z-index:50;
+  background:var(--veil);border-top:1px solid var(--line2);
+  padding:6px 6px calc(6px + env(safe-area-inset-bottom));
+  backdrop-filter:blur(8px);
+}
+.tabbar button{
+  flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;
+  font-size:10.5px;color:var(--ink3);padding:4px 2px;position:relative;
+}
+.tabbar button svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7}
+.tabbar button.on{color:var(--accent);font-weight:600}
+.tabbar button .n{
+  position:absolute;top:0;right:calc(50% - 16px);min-width:15px;height:15px;padding:0 4px;border-radius:8px;
+  background:var(--accent);color:var(--on-accent);font-size:10px;font-weight:600;line-height:15px;
+}
+.tabbar button .n:empty{display:none}
+
+/* ---------- листы (меню и фильтры) ---------- */
 #scrim{display:none;position:fixed;inset:0;z-index:55;background:var(--scrim)}
 .sheet{
-  position:fixed;top:0;right:0;bottom:0;z-index:60;width:min(380px,92vw);
+  position:fixed;top:0;right:0;bottom:0;z-index:60;width:min(390px,94vw);
   background:var(--paper);border-left:1px solid var(--line2);
   transform:translateX(103%);transition:transform .24s ease;
   overflow-y:auto;padding:18px 20px 30px;box-shadow:-8px 0 30px rgba(0,0,0,.12);
 }
-body.filters-open .sheet{transform:none}
-body.filters-open #scrim{display:block}
+body.filters-open #filters,body.menu-open #menu{transform:none}
+body.filters-open #scrim,body.menu-open #scrim{display:block}
 .sheet-head{display:flex;align-items:center;margin-bottom:14px}
-.sheet-head h2{margin:0;font-family:var(--disp);font-size:19px;font-weight:400}
+.sheet-head h2{margin:0;font-size:19px}
 .sheet-head .quiet{margin-left:auto}
 .quiet{
   font-size:13px;color:var(--ink2);padding:7px 12px;border-radius:10px;
   border:1px solid var(--line2);background:var(--card);white-space:nowrap;
 }
 .quiet:hover{border-color:var(--ink3);color:var(--ink)}
+.quiet.on{color:var(--accent);border-color:var(--accent);font-weight:600}
+.menu-nav{display:flex;flex-direction:column;gap:2px;margin-bottom:16px}
 .group{margin-bottom:18px}
 .group+.group{border-top:1px solid var(--line);padding-top:15px}
-.group>h3{margin:0 0 9px;font-size:13px;font-weight:600;color:var(--ink2)}
+.group>h3{margin:0 0 9px;font-size:13px;font-weight:600;color:var(--ink2);font-family:var(--ui)}
 label.f{display:block;font-size:12.5px;color:var(--ink2);margin-bottom:6px}
 .row{display:flex;gap:8px;align-items:center}
 .row>*{flex:1}
@@ -298,7 +430,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{
   padding:6px 12px;border-radius:999px;border:1px solid var(--line2);
-  background:var(--card);font-size:12.5px;color:var(--ink2);
+  background:var(--card);font-size:12.5px;color:var(--ink2);white-space:nowrap;
 }
 .chip:hover{border-color:var(--ink3);color:var(--ink)}
 .chip.on{background:var(--ink);border-color:var(--ink);color:var(--paper);font-weight:600}
@@ -314,21 +446,28 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .toggle.on{border-color:var(--accent);color:var(--accent);font-weight:600;background:var(--accent-soft)}
 .presets{display:flex;flex-wrap:wrap;gap:6px}
 .note{font-size:11.5px;color:var(--ink3);line-height:1.5;margin-top:8px}
+.preset-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line);font-size:13px}
+.preset-row:first-of-type{border-top:0}
+.preset-row .nm{flex:1;min-width:0;text-align:left;color:var(--ink2)}
+.preset-row .nm:hover{color:var(--accent)}
+.preset-row .del{color:var(--ink3);font-size:12px}
+.preset-row .del:hover{color:var(--bad)}
 
+/* ---------- модальные окна ---------- */
 .modal{position:fixed;inset:0;z-index:70;display:none;background:var(--scrim);padding:24px;overflow-y:auto}
 .modal.open{display:flex;align-items:flex-start;justify-content:center}
 .m-card{
   position:relative;background:var(--card);border:1px solid var(--line2);border-radius:16px;
   max-width:640px;width:100%;margin:auto;overflow:hidden;box-shadow:0 12px 40px rgba(0,0,0,.25);
 }
-.m-card.wide{max-width:760px}
+.m-card.wide{max-width:780px}
 .m-close{
   position:absolute;top:12px;right:12px;z-index:2;width:32px;height:32px;border-radius:10px;
   background:var(--card2);border:1px solid var(--line);color:var(--ink2);font-size:15px;
 }
 .m-close:hover{color:var(--ink);border-color:var(--line2)}
-.detail-head{padding:18px 20px 14px;border-bottom:1px solid var(--line);background:var(--card2);padding-right:56px}
-.detail-head h2{margin:0;font-family:var(--disp);font-size:21px;font-weight:400;line-height:1.25}
+.detail-head{padding:18px 56px 14px 20px;border-bottom:1px solid var(--line);background:var(--card2)}
+.detail-head h2{margin:0;font-size:21px;line-height:1.25}
 .detail-head .a{font-size:12.5px;color:var(--ink2);margin-top:4px}
 .detail-body{padding:16px 20px 20px}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:13.5px;margin-bottom:14px}
@@ -342,30 +481,42 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .s-top .poster{width:96px;height:138px}
 .s-top .poster.ph{font-size:34px}
 .s-id{min-width:0}
-.s-id h2{margin:0 0 4px;font-family:var(--disp);font-size:23px;font-weight:400;line-height:1.2}
+.s-id h2{margin:0 0 4px;font-size:23px;line-height:1.2}
 .s-addr{font-size:12.5px;color:var(--ink3);margin-top:5px}
 .s-grid{
   display:grid;grid-template-columns:auto 1fr auto;gap:12px 18px;align-items:center;
   padding:14px 20px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--card2);
 }
-.s-when .time{display:block;font-size:27px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.s-when .time{display:block;font-size:27px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
 .s-when .date{display:block;font-size:12px;color:var(--ink3)}
 .s-when .end{display:block;font-size:12px;color:var(--ink2);margin-top:2px}
 .s-occ{font-size:13px;font-weight:600}
 .s-occ span{display:block;font-weight:400;font-size:11.5px;color:var(--ink3)}
-.s-price{font-size:17px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.s-price{font-size:17px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
 .s-price small{display:block;font-size:11px;color:var(--ink3);font-weight:400}
+.s-comfort{display:flex;flex-wrap:wrap;gap:6px;padding:12px 20px 0}
+.s-comfort .cf{font-size:11.5px;padding:4px 10px;border-radius:999px;background:var(--accent-soft);color:var(--accent);font-weight:600}
 .s-note{margin:0;padding:12px 20px 0;font-size:11.5px;color:var(--ink3);line-height:1.5}
 .s-buy{display:block;margin:14px 20px 0;text-align:center;padding:14px;font-size:15.5px;border-radius:12px}
+.factors{padding:6px 20px 0}
+.factors summary{cursor:pointer;font-size:12.5px;color:var(--ink2);padding:6px 0;list-style:none}
+.factors summary::-webkit-details-marker{display:none}
+.factors summary:before{content:'+';display:inline-block;width:14px;color:var(--ink3)}
+.factors[open] summary:before{content:'−'}
+.frow2{display:grid;grid-template-columns:130px 44px 1fr 34px;gap:8px;align-items:center;font-size:11.5px;color:var(--ink2);padding:3px 0}
+.frow2 .w{color:var(--ink3)}
+.frow2 .b{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.frow2 .b i{display:block;height:100%}
+.frow2 .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
 .s-alts{padding:4px 20px 0}
-.s-alts h3{margin:12px 0 2px;font-size:12.5px;font-weight:600;color:var(--ink2)}
+.s-alts h3{margin:12px 0 2px;font-size:12.5px;font-weight:600;color:var(--ink2);font-family:var(--ui)}
 .alt{display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}
 .alt:hover .at{color:var(--accent)}
 .alt .poster{width:34px;height:48px;border-radius:5px}
 .alt .poster.ph{font-size:15px}
 .alt .at{min-width:0;flex:1;font-size:13px}
 .alt .at span{display:block;font-size:11.5px;color:var(--ink3)}
-.alt .aw{font-weight:700;font-size:15px;font-variant-numeric:tabular-nums;min-width:46px}
+.alt .aw{font-weight:600;font-size:15px;font-variant-numeric:tabular-nums;min-width:46px}
 .alt .ao{font-size:12px;font-weight:600;min-width:38px;text-align:right}
 .alt .ap{font-size:12.5px;font-variant-numeric:tabular-nums;color:var(--ink2);min-width:64px;text-align:right}
 .s-links{display:flex;justify-content:center;gap:6px;padding:10px 20px 18px;flex-wrap:wrap}
@@ -377,12 +528,11 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .f-head .poster{width:110px;height:158px}
 .f-head .poster.ph{font-size:38px}
 .f-id{min-width:0;flex:1}
-.f-id h2{margin:0 0 4px;font-family:var(--disp);font-size:23px;font-weight:400;line-height:1.2}
+.f-id h2{margin:0 0 4px;font-size:23px;line-height:1.2}
 .f-stats{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:9px;font-size:12.5px;color:var(--ink2)}
 .f-stats b{color:var(--ink);font-variant-numeric:tabular-nums}
 .f-actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
 .f-actions .quiet{padding:6px 12px;font-size:12.5px}
-.f-actions .quiet.on{color:var(--accent);border-color:var(--accent);font-weight:600}
 .f-body{padding:6px 20px 20px;max-height:52vh;overflow-y:auto}
 .fcin{padding:12px 0 4px;border-top:1px solid var(--line)}
 .fcin:first-child{border-top:0}
@@ -391,63 +541,81 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .fcin-h .dim{font-weight:400;color:var(--ink3);font-size:12px}
 .fses{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
 .fses:first-of-type{border-top:0}
-.fses .t{font-weight:700;font-size:16px;min-width:52px;font-variant-numeric:tabular-nums}
+.fses .t{font-weight:600;font-size:16px;min-width:52px;font-variant-numeric:tabular-nums}
 .fses .i{flex:1;min-width:0;font-size:11.5px;color:var(--ink3)}
 .fses .o{font-size:12px;font-weight:600;min-width:40px;text-align:right}
 .fses .p{font-size:12.5px;font-variant-numeric:tabular-nums;min-width:70px;text-align:right;color:var(--ink2)}
 .about-body{padding:16px 20px 22px;font-size:13.5px;line-height:1.6;color:var(--ink2)}
-.about-body h3{margin:14px 0 6px;font-size:13px;font-weight:600;color:var(--ink)}
+.about-body h3{margin:14px 0 6px;font-size:14px;color:var(--ink)}
 .about-body ul{margin:6px 0;padding-left:18px}
 .about-body li{margin:3px 0}
+.keys-body{padding:16px 20px 22px;font-size:13.5px}
+.keys-body .krow{display:flex;gap:12px;padding:5px 0;border-top:1px solid var(--line);align-items:center}
+.keys-body .krow:first-child{border-top:0}
+.keys-body kbd{
+  min-width:30px;text-align:center;padding:2px 7px;border-radius:6px;border:1px solid var(--line2);
+  background:var(--card2);font-family:var(--ui);font-size:12px;
+}
 
 .toast{
   position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(14px);z-index:90;
   padding:10px 18px;border-radius:999px;background:var(--ink);color:var(--paper);
   font-size:13px;opacity:0;pointer-events:none;transition:.22s;box-shadow:0 4px 16px rgba(0,0,0,.3);
+  max-width:92vw;text-align:center;
 }
 .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
 
-@media(max-width:1100px){
-  .content{grid-template-columns:minmax(0,1fr) 380px}
-  .search{max-width:260px}
+/* ---------- плотный режим ---------- */
+html[data-density=compact] body{font-size:14px}
+html[data-density=compact] .card{padding:10px 12px;gap:12px}
+html[data-density=compact] .poster{width:64px;height:92px}
+html[data-density=compact] .card h4{font-size:16px}
+html[data-density=compact] .when .time{font-size:19px}
+html[data-density=compact] .films{grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+html[data-density=compact] .hero h1{font-size:25px}
+
+@media(max-width:1180px){
+  :root{--rail:210px}
+  .content{grid-template-columns:minmax(0,1fr) 360px}
+  .search{flex-basis:260px}
 }
-@media(max-width:860px){
-  body{height:auto;min-height:100vh}
-  .top{padding:10px 16px;gap:10px}
-  .brand{font-size:18px}
-  .brand span{display:none}
-  .search{max-width:none}
-  .upd{display:none}
-  .hero{padding:16px 16px 14px}
-  .hero h1{font-size:22px}
-  .hero-cta{margin-top:12px}
-  .hero .cta{
-    position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));
-    z-index:40;margin:0 auto;max-width:520px;text-align:center;padding:14px;
-    box-shadow:0 6px 22px rgba(0,0,0,.35);
-  }
-  .hero .linklike{display:none}
-  .cols{padding:10px 16px}
-  .bar{padding:10px 16px;position:sticky;top:0;z-index:20;background:var(--paper);gap:8px}
+@media(max-width:900px){
+  body{display:block;height:auto;min-height:100vh}
+  .rail{display:none}
+  .tabbar{display:flex}
+  #btn-menu{display:grid}
+  .toolbar{padding:10px 14px;gap:8px;position:sticky;top:0;z-index:30;flex-wrap:wrap}
+  .brand-m{display:block}
+  .feed-head{flex-wrap:wrap;gap:4px 10px}
+  .fh-s{flex-basis:100%}
+  .search{flex:1 1 100%;order:5}
+  .search .kbd{display:none}
+  .dates{order:6;flex:1 1 100%}
   #sort-top{display:none}
   .content{display:block}
-  .feed{overflow:visible;padding:0 16px 96px}
-  .mapwrap{display:none;border-left:0;border-top:1px solid var(--line);height:62vh}
-  body.map-view .feed{display:none}
-  body.map-view .mapwrap{display:block}
-  body.map-view .content{display:block}
+  .feed{overflow:visible;padding:0 14px 110px}
+  .feed-head{top:0}
+  .group-h{top:40px}
+  .mapwrap{display:none;border-left:0;border-top:1px solid var(--line);height:66vh}
+  body[data-view=map] .mapwrap{display:block}
+  body[data-view=map] .feed{display:none}
+  .hero h1{font-size:24px}
+  .hero .cta{
+    position:fixed;left:14px;right:14px;bottom:calc(64px + env(safe-area-inset-bottom));
+    z-index:40;margin:0 auto;max-width:520px;text-align:center;padding:13px;
+    box-shadow:0 6px 22px rgba(0,0,0,.35);
+  }
+  body:not([data-view=home]) .hero .cta{position:static;box-shadow:none;margin-top:12px}
+  .hero .linklike{display:none}
   .card{grid-template-columns:64px minmax(0,1fr);gap:12px;padding:12px 14px}
   .poster{width:64px;height:92px;border-radius:7px}
   .poster.ph{font-size:24px}
   .card h4{font-size:17px}
-  .side{
-    grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center;
-    gap:8px 10px;min-width:0;border-top:1px solid var(--line);padding-top:10px;
-  }
+  .side{grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center;gap:8px 10px;min-width:0;border-top:1px solid var(--line);padding-top:10px}
   .deal{display:contents}
   .when{text-align:left;display:flex;align-items:baseline;gap:7px;flex:1;min-width:0;flex-wrap:wrap}
   .when .time{font-size:20px}
-  .when .date,.when .soon,.when .end{display:inline;margin:0}
+  .when .date,.when .soon{display:inline;margin:0}
   .occ{order:5;flex-basis:100%;display:flex;align-items:center;gap:8px;text-align:left}
   .occ span{display:inline;margin:0}
   .meter{margin:0;width:64px}
@@ -456,19 +624,20 @@ input[type=range]{width:100%;accent-color:var(--accent)}
   .buy{padding:10px 16px}
   .films{grid-template-columns:repeat(auto-fill,minmax(146px,1fr));gap:10px}
   .fb h4{font-size:14px}
-  .foot{padding:9px 16px 96px}
+  .cinemas{grid-template-columns:1fr}
+  .foot{padding:9px 14px 110px}
   .sheet{
-    top:auto;left:0;right:0;bottom:0;width:auto;max-height:86vh;border-left:0;
+    top:auto;left:0;right:0;bottom:0;width:auto;max-height:88vh;border-left:0;
     border-top:1px solid var(--line2);border-radius:18px 18px 0 0;
     transform:translateY(103%);box-shadow:0 -8px 30px rgba(0,0,0,.18);
   }
   .modal{padding:0;align-items:flex-end}
-  .m-card{border-radius:18px 18px 0 0;max-height:90vh;overflow-y:auto;margin:0}
+  .m-card{border-radius:18px 18px 0 0;max-height:92vh;overflow-y:auto;margin:0}
   .s-top{padding:18px 52px 14px 16px}
   .s-grid{grid-template-columns:auto 1fr;gap:10px 14px;padding:12px 16px}
   .s-price{grid-column:1/-1;text-align:left;display:flex;align-items:baseline;gap:8px}
   .s-price small{display:inline}
-  .s-note,.s-buy,.s-alts{margin-left:16px;margin-right:16px;padding-left:0;padding-right:0}
+  .s-note,.s-buy,.s-alts,.s-comfort,.factors{margin-left:16px;margin-right:16px;padding-left:0;padding-right:0}
   .s-buy{padding:14px}
   .s-links{padding:10px 16px 20px}
   .f-head{padding:18px 52px 14px 16px}
@@ -476,74 +645,106 @@ input[type=range]{width:100%;accent-color:var(--accent)}
   .f-id h2{font-size:19px}
   .f-body{padding:4px 16px 16px;max-height:none}
   .detail-head,.detail-body{padding-left:16px;padding-right:16px}
-  .about-body{padding:14px 16px 20px}
-  .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+  .about-body,.keys-body{padding:14px 16px 20px}
+  .plan-row{grid-template-columns:auto minmax(0,1fr)}
+  .plan-row .pa{grid-column:1/-1;justify-content:flex-end}
+  .toast{bottom:calc(76px + env(safe-area-inset-bottom))}
 }
 </style>
 </head>
-<body>
-  <header class="top">
-    <div class="brand">Кино для двоих<span>почти пустые залы · Москва</span></div>
+<body data-view="home">
+<a class="skip" href="#feed">К содержимому</a>
+
+<aside class="rail" aria-label="Меню разделов">
+  <div class="brand">Кино для двоих<span>почти пустые залы · Москва</span></div>
+  <nav class="rail-nav" id="rail-nav"></nav>
+  <div class="rail-foot">
+    <div class="seg" id="theme-seg" role="group" aria-label="Тема оформления">
+      <button data-mode="light">Светлая</button>
+      <button data-mode="dark">Тёмная</button>
+      <button data-mode="auto">Авто</button>
+    </div>
+    <button class="raillink" id="rail-about">Как считается пустота зала</button>
+    <button class="raillink" id="rail-keys">Горячие клавиши</button>
+    <div class="rail-status" id="rail-status"></div>
+  </div>
+</aside>
+
+<div class="main">
+  <header class="toolbar">
+    <button class="iconbtn" id="btn-menu" aria-label="Меню">
+      <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+    <div class="brand-m">Кино для двоих</div>
     <div class="search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input type="text" id="q" placeholder="Фильм, кинотеатр или метро…" aria-label="Поиск">
+      <input type="text" id="q" placeholder="Фильм, кинотеатр или метро…" aria-label="Поиск" autocomplete="off">
+      <span class="kbd">/</span>
+      <div class="suggest" id="suggest" role="listbox"></div>
     </div>
-    <div class="top-right">
-      <span class="upd" id="st-upd"></span>
-      <button class="iconbtn" id="btn-theme" aria-label="Переключить тему" title="Светлая / тёмная тема">
-        <svg class="i-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-        <svg class="i-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
-      </button>
-      <button class="iconbtn" id="btn-favs" aria-label="Избранные фильмы" title="Избранное">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20s-7-4.6-9-9c-1.2-2.7.6-6 3.8-6 2 0 3.4 1.1 5.2 3.9C13.8 5.1 15.2 4 17.2 4c3.2 0 5 3.3 3.8 6-2 4.4-9 9-9 9Z"/></svg>
-        <span class="n" id="fav-count"></span>
-      </button>
-      <button class="iconbtn" id="btn-filters" aria-label="Настроить подбор" title="Настроить подбор">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h10M4 17h6"/></svg>
-        <span class="n" id="f-count"></span>
-      </button>
-    </div>
-  </header>
-
-  <section class="hero">
-    <div class="hero-in">
-      <div class="greet" id="greet"></div>
-      <h1 id="hero-title"></h1>
-      <div class="hero-sub" id="hero-sub"></div>
-      <div class="hero-cta">
-        <button class="cta" id="btn-date">Подобрать сеанс на вечер</button>
-        <button class="linklike" id="btn-about">Как считается пустота зала</button>
-      </div>
-    </div>
-  </section>
-
-  <nav class="cols" id="cols" aria-label="Подборки"></nav>
-
-  <div class="bar">
     <nav class="dates" id="f-dates" aria-label="Дата"></nav>
-    <div class="viewswitch" role="tablist" aria-label="Вид">
-      <button id="view-list" class="on">Сеансы</button>
-      <button id="view-films">Фильмы</button>
-      <button id="view-map">Карта</button>
-    </div>
     <select id="sort-top" aria-label="Сортировка">
       <option value="emptiness">Сначала пустые</option>
       <option value="time">Сначала ближайшие</option>
       <option value="price">Сначала дешёвые</option>
       <option value="distance">Сначала рядом</option>
     </select>
-  </div>
+    <button class="iconbtn" id="btn-theme" aria-label="Переключить тему" title="Светлая / тёмная тема">
+      <svg class="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+      <svg class="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></svg>
+    </button>
+    <button class="iconbtn" id="btn-filters" aria-label="Настроить подбор" title="Настроить подбор">
+      <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h10M4 17h6"/></svg>
+      <span class="n" id="f-count"></span>
+    </button>
+  </header>
 
   <div class="content">
-    <section class="feed">
+    <section class="feed" id="feed">
       <div class="feed-head">
-        <div class="fh-t"><span id="list-title">Сеансы</span> <b id="list-count">0</b></div>
+        <div class="fh-t"><span id="list-title">Вечер</span> <b id="list-count"></b></div>
         <div class="fh-s" id="list-sub"></div>
         <button id="btn-reset2" hidden>Сбросить</button>
       </div>
-      <div class="cards" id="cards"></div>
-      <div class="films" id="films"></div>
+
+      <div class="panel" id="p-home">
+        <section class="hero">
+          <div class="greet" id="greet"></div>
+          <h1 id="hero-title"></h1>
+          <div class="hero-sub" id="hero-sub"></div>
+          <div class="hero-cta">
+            <button class="cta" id="btn-date">Подобрать сеанс на вечер</button>
+            <button class="linklike" id="btn-about">Как считается пустота зала</button>
+          </div>
+        </section>
+        <nav class="cols" id="cols" aria-label="Подборки"></nav>
+        <div id="home-blocks"></div>
+      </div>
+
+      <div class="panel" id="p-list">
+        <div id="groups"></div>
+        <button id="more" hidden>Показать ещё</button>
+      </div>
+
+      <div class="panel" id="p-films">
+        <div class="chipsrow" id="genre-chips"></div>
+        <div class="films" id="films-grid"></div>
+      </div>
+
+      <div class="panel" id="p-cinemas">
+        <div class="chipsrow" id="metro-chips"></div>
+        <div class="cinemas" id="cinemas-grid"></div>
+      </div>
+
+      <div class="panel" id="p-favs">
+        <div class="films" id="favs-grid"></div>
+      </div>
+
+      <div class="panel" id="p-plan">
+        <div id="plan-body"></div>
+      </div>
     </section>
+
     <section class="mapwrap">
       <div id="map"></div>
       <div class="map-ui">
@@ -564,193 +765,263 @@ input[type=range]{width:100%;accent-color:var(--accent)}
     <div><b>Важно:</b> «пустота зала» — оценка по открытым данным сеанса, а не факт продаж. Точное число выкупленных мест кинотеатры показывают только при оформлении билета. Покупка открывается на сайте кинотеатра — без регистрации здесь.</div>
     <div class="foot-src"><span><span id="st-cin">0</span> кинотеатров · <span id="st-ses">0</span> сеансов</span><span id="src-line" style="display:contents"></span></div>
   </footer>
+</div>
 
-  <div id="scrim"></div>
+<nav class="tabbar" id="tabbar" aria-label="Разделы"></nav>
 
-  <aside class="sheet" id="filters" aria-label="Настройки подбора">
-    <div class="sheet-head">
-      <h2>Настроить подбор</h2>
-      <button class="quiet" id="sheet-close">Готово</button>
+<div id="scrim"></div>
+
+<aside class="sheet" id="menu" aria-label="Меню">
+  <div class="sheet-head">
+    <h2>Меню</h2>
+    <button class="quiet" id="menu-close">Закрыть</button>
+  </div>
+  <nav class="menu-nav" id="menu-nav"></nav>
+  <div class="group">
+    <h3>Оформление</h3>
+    <div class="seg" id="theme-seg-m" role="group" aria-label="Тема оформления">
+      <button data-mode="light">Светлая</button>
+      <button data-mode="dark">Тёмная</button>
+      <button data-mode="auto">Авто</button>
     </div>
+    <button class="toggle" id="btn-density" style="margin-top:8px" aria-pressed="false">Плотный список</button>
+  </div>
+  <div class="group">
+    <h3>Мои подборы</h3>
+    <div id="preset-list"></div>
+    <div class="row" style="margin-top:8px">
+      <input type="text" id="preset-name" placeholder="Название подбора…" aria-label="Название подбора">
+      <button class="quiet" id="preset-save" style="flex:0 0 auto">Сохранить</button>
+    </div>
+    <div class="note">Подбор запоминает порог пустоты, время, цену, жанр и сети в этом браузере.</div>
+  </div>
+  <div class="group">
+    <button class="toggle" id="menu-about">Как считается пустота зала</button>
+    <button class="toggle" id="menu-keys" style="margin-top:8px">Горячие клавиши</button>
+    <button class="toggle" id="menu-share" style="margin-top:8px">Поделиться текущим подбором</button>
+  </div>
+  <div class="group">
+    <h3>Источники</h3>
+    <div id="m-sources" style="font-size:12.5px"></div>
+  </div>
+</aside>
 
-    <div class="group">
-      <div class="presets">
-        <button class="chip" id="qp-empty">Совсем пустые · 85%+</button>
-        <button class="chip" id="qp-evening">Вечер 19–23</button>
-        <button class="chip" id="qp-cheap">До 1000 ₽ за двоих</button>
+<aside class="sheet" id="filters" aria-label="Настройки подбора">
+  <div class="sheet-head">
+    <h2>Настроить подбор</h2>
+    <button class="quiet" id="sheet-close">Готово</button>
+  </div>
+
+  <div class="group">
+    <div class="presets">
+      <button class="chip" id="qp-empty">Совсем пустые · 85%+</button>
+      <button class="chip" id="qp-evening">Вечер 19–23</button>
+      <button class="chip" id="qp-cheap">До 1000 ₽ за двоих</button>
+      <button class="chip" id="qp-comfort">Реклайнеры и приватность</button>
+    </div>
+  </div>
+
+  <div class="group">
+    <h3>Пустота зала</h3>
+    <label class="f">Оценка пустоты не меньше <span class="val" id="v-empty">60%</span></label>
+    <input type="range" id="f-empty" min="0" max="95" step="5" value="60">
+    <div class="note">Это прогноз, а не число проданных билетов: кинотеатры не публикуют занятость до оформления заказа. Считается по времени, дню недели, дате премьеры, формату, вместимости зала и цене.</div>
+  </div>
+
+  <div class="group">
+    <h3>Когда</h3>
+    <button class="toggle" id="btn-soon" style="margin-bottom:10px" aria-pressed="false">Ближайшие сеансы</button>
+    <label class="f">Время</label>
+    <div class="row" style="margin-bottom:8px">
+      <input type="time" id="f-from" value="09:00" aria-label="Время с">
+      <input type="time" id="f-to" value="23:59" aria-label="Время по">
+    </div>
+    <div class="chips" id="f-parts">
+      <button class="chip" data-from="09:00" data-to="12:00">Утро</button>
+      <button class="chip" data-from="12:00" data-to="17:00">День</button>
+      <button class="chip" data-from="17:00" data-to="21:00">Вечер</button>
+      <button class="chip" data-from="21:00" data-to="23:59">Поздний</button>
+    </div>
+  </div>
+
+  <div class="group">
+    <h3>Цена</h3>
+    <label class="f">До <span class="val" id="v-price">1500 ₽</span> <span id="price-mode">за двоих</span></label>
+    <input type="range" id="f-price" min="100" max="3000" step="50" value="1500">
+    <label class="check" style="margin-top:8px"><input type="checkbox" id="f-couple" checked> Считать за двоих</label>
+  </div>
+
+  <div class="group">
+    <h3>Комфорт для двоих</h3>
+    <div class="chips" id="f-comfort"></div>
+    <div class="note">Отмечено по атрибутам залов на сайтах сетей: реклайнеры, приватность, пледы, кинобар в зал.</div>
+  </div>
+
+  <div class="group">
+    <h3>Сортировка и жанр</h3>
+    <select id="f-sort" aria-label="Сортировка" style="margin-bottom:8px">
+      <option value="emptiness">Сначала самые пустые</option>
+      <option value="time">Сначала ближайшие</option>
+      <option value="price">Сначала дешёвые</option>
+      <option value="distance">Сначала рядом</option>
+    </select>
+    <select id="f-genre" aria-label="Жанр"></select>
+  </div>
+
+  <div class="group">
+    <h3>Льготы и скидки</h3>
+    <div id="f-disc">
+      <label class="check"><input type="checkbox" data-disc="pushkin"> Пушкинская карта</label>
+      <label class="check"><input type="checkbox" data-disc="school"> Школьникам</label>
+      <label class="check"><input type="checkbox" data-disc="student"> Студентам</label>
+      <label class="check"><input type="checkbox" data-disc="child"> Детский билет</label>
+      <label class="check"><input type="checkbox" data-disc="pensioner"> Пенсионерам</label>
+    </div>
+    <div class="note">Отмечены кинотеатры и сеансы, где льгота заявлена на сайте сети. Условия уточняйте при покупке.</div>
+  </div>
+
+  <div class="group">
+    <h3>Сети</h3>
+    <div id="f-chains"></div>
+  </div>
+
+  <div class="group">
+    <h3>Поиск</h3>
+    <label class="f">Фильм</label>
+    <input type="text" id="f-film" placeholder="Название фильма…" style="margin-bottom:10px">
+    <label class="f">Кинотеатр или метро</label>
+    <input type="text" id="f-place" placeholder="Например: Октябрь или Киевская" style="margin-bottom:10px">
+    <button class="toggle" id="btn-geo">Рядом со мной</button>
+  </div>
+
+  <div class="group">
+    <h3>Источники</h3>
+    <div id="f-sources" style="font-size:12.5px"></div>
+  </div>
+
+  <button class="toggle" id="btn-reset">Сбросить все настройки</button>
+</aside>
+
+<div class="modal" id="session" role="dialog" aria-modal="true" aria-label="Подобранный сеанс">
+  <div class="m-card">
+    <button class="m-close" id="s-close" aria-label="Закрыть">✕</button>
+    <div class="s-top">
+      <div id="s-poster"></div>
+      <div class="s-id">
+        <h2 id="s-title"></h2>
+        <div class="meta" id="s-meta"></div>
+        <div class="cinema" id="s-cinema"></div>
+        <div class="s-addr" id="s-addr"></div>
       </div>
     </div>
-
-    <div class="group">
-      <h3>Пустота зала</h3>
-      <label class="f">Оценка пустоты не меньше <span class="val" id="v-empty">60%</span></label>
-      <input type="range" id="f-empty" min="0" max="95" step="5" value="60">
-      <div class="note">Это прогноз, а не число проданных билетов: кинотеатры не публикуют занятость до оформления заказа. Считается по времени, дню недели, дате премьеры, формату, вместимости зала и цене.</div>
-    </div>
-
-    <div class="group">
-      <h3>Когда</h3>
-      <button class="toggle" id="btn-soon" style="margin-bottom:10px" aria-pressed="false">Ближайшие сеансы</button>
-      <label class="f">Время</label>
-      <div class="row" style="margin-bottom:8px">
-        <input type="time" id="f-from" value="09:00" aria-label="Время с">
-        <input type="time" id="f-to" value="23:59" aria-label="Время по">
+    <div class="s-grid">
+      <div class="s-when">
+        <span class="time" id="s-time"></span>
+        <span class="date" id="s-date"></span>
+        <span class="end" id="s-end"></span>
       </div>
-      <div class="chips" id="f-parts">
-        <button class="chip" data-from="09:00" data-to="12:00">Утро</button>
-        <button class="chip" data-from="12:00" data-to="17:00">День</button>
-        <button class="chip" data-from="17:00" data-to="21:00">Вечер</button>
-        <button class="chip" data-from="21:00" data-to="23:59">Поздний</button>
-      </div>
+      <div class="s-occ" id="s-occ"></div>
+      <div class="s-price" id="s-price"></div>
     </div>
-
-    <div class="group">
-      <h3>Цена</h3>
-      <label class="f">До <span class="val" id="v-price">1500 ₽</span> <span id="price-mode">за двоих</span></label>
-      <input type="range" id="f-price" min="100" max="3000" step="50" value="1500">
-      <label class="check" style="margin-top:8px"><input type="checkbox" id="f-couple" checked> Считать за двоих</label>
+    <div class="s-comfort" id="s-comfort"></div>
+    <p class="s-note" id="s-note"></p>
+    <details class="factors" id="s-factors"></details>
+    <a class="cta s-buy" id="s-buy" target="_blank" rel="noopener">Купить на сайте кинотеатра</a>
+    <div class="s-alts" id="s-alts"></div>
+    <div class="s-links">
+      <button class="quiet" id="s-plan">В план вечера</button>
+      <button class="quiet" id="s-ics">В календарь</button>
+      <button class="quiet" id="s-fav">В избранное</button>
+      <button class="quiet" id="s-share">Поделиться</button>
+      <button class="quiet" id="s-map">На карте</button>
+      <button class="quiet" id="s-all">Все сеансы фильма</button>
     </div>
+  </div>
+</div>
 
-    <div class="group">
-      <h3>Сортировка и жанр</h3>
-      <select id="f-sort" aria-label="Сортировка" style="margin-bottom:8px">
-        <option value="emptiness">Сначала самые пустые</option>
-        <option value="time">Сначала ближайшие</option>
-        <option value="price">Сначала дешёвые</option>
-        <option value="distance">Сначала рядом</option>
-      </select>
-      <select id="f-genre" aria-label="Жанр"></select>
-    </div>
-
-    <div class="group">
-      <h3>Льготы и скидки</h3>
-      <div id="f-disc">
-        <label class="check"><input type="checkbox" data-disc="pushkin"> Пушкинская карта</label>
-        <label class="check"><input type="checkbox" data-disc="school"> Школьникам</label>
-        <label class="check"><input type="checkbox" data-disc="student"> Студентам</label>
-        <label class="check"><input type="checkbox" data-disc="child"> Детский билет</label>
-        <label class="check"><input type="checkbox" data-disc="pensioner"> Пенсионерам</label>
-      </div>
-      <div class="note">Отмечены кинотеатры и сеансы, где льгота заявлена на сайте сети. Условия уточняйте при покупке.</div>
-    </div>
-
-    <div class="group">
-      <h3>Сети</h3>
-      <div id="f-chains"></div>
-    </div>
-
-    <div class="group">
-      <h3>Поиск</h3>
-      <label class="f">Фильм</label>
-      <input type="text" id="f-film" placeholder="Название фильма…" style="margin-bottom:10px">
-      <label class="f">Кинотеатр или метро</label>
-      <input type="text" id="f-place" placeholder="Например: Октябрь или Киевская" style="margin-bottom:10px">
-      <button class="toggle" id="btn-geo">Рядом со мной</button>
-    </div>
-
-    <div class="group">
-      <h3>Источники</h3>
-      <div id="f-sources" style="font-size:12.5px"></div>
-    </div>
-
-    <button class="toggle" id="btn-reset">Сбросить все настройки</button>
-  </aside>
-
-  <div class="modal" id="session" role="dialog" aria-modal="true" aria-label="Подобранный сеанс">
-    <div class="m-card">
-      <button class="m-close" id="s-close" aria-label="Закрыть">✕</button>
-      <div class="s-top">
-        <div id="s-poster"></div>
-        <div class="s-id">
-          <h2 id="s-title"></h2>
-          <div class="meta" id="s-meta"></div>
-          <div class="cinema" id="s-cinema"></div>
-          <div class="s-addr" id="s-addr"></div>
+<div class="modal" id="film" role="dialog" aria-modal="true" aria-label="Фильм и все его сеансы">
+  <div class="m-card wide">
+    <button class="m-close" id="fl-close" aria-label="Закрыть">✕</button>
+    <div class="f-head">
+      <div id="fl-poster"></div>
+      <div class="f-id">
+        <h2 id="fl-title"></h2>
+        <div class="meta" id="fl-meta"></div>
+        <div class="meta" id="fl-credit"></div>
+        <div class="f-stats" id="fl-stats"></div>
+        <div class="f-actions">
+          <button class="quiet" id="fl-fav">В избранное</button>
+          <button class="quiet" id="fl-share">Поделиться</button>
+          <a class="quiet" id="fl-site" target="_blank" rel="noopener">О фильме на сайте сети</a>
         </div>
       </div>
-      <div class="s-grid">
-        <div class="s-when">
-          <span class="time" id="s-time"></span>
-          <span class="date" id="s-date"></span>
-          <span class="end" id="s-end"></span>
-        </div>
-        <div class="s-occ" id="s-occ"></div>
-        <div class="s-price" id="s-price"></div>
-      </div>
-      <p class="s-note" id="s-note"></p>
-      <a class="cta s-buy" id="s-buy" target="_blank" rel="noopener">Купить на сайте кинотеатра</a>
-      <div class="s-alts" id="s-alts"></div>
-      <div class="s-links">
-        <button class="quiet" id="s-fav">В избранное</button>
-        <button class="quiet" id="s-share">Поделиться</button>
-        <button class="quiet" id="s-map">На карте</button>
-        <button class="quiet" id="s-all">Все сеансы фильма</button>
-      </div>
+    </div>
+    <div class="f-body" id="fl-body"></div>
+  </div>
+</div>
+
+<div class="modal" id="detail" role="dialog" aria-modal="true" aria-label="Кинотеатр">
+  <div class="m-card wide">
+    <button class="m-close" id="d-close" aria-label="Закрыть">✕</button>
+    <div class="detail-head">
+      <h2 id="d-name"></h2>
+      <div class="a" id="d-addr"></div>
+    </div>
+    <div class="detail-body" id="d-body"></div>
+  </div>
+</div>
+
+<div class="modal" id="about" role="dialog" aria-modal="true" aria-label="Как считается пустота зала">
+  <div class="m-card">
+    <button class="m-close" id="a-close" aria-label="Закрыть">✕</button>
+    <div class="detail-head">
+      <h2>Как считается пустота зала</h2>
+      <div class="a">Честно о том, что показывает сайт</div>
+    </div>
+    <div class="about-body">
+      Кинотеатры не публикуют число проданных билетов: точная карта мест открывается только после создания заказа, а создавать заказы ради проверки нельзя — это блокирует чужие места. Поэтому сайт показывает <b>оценку</b> того, насколько пустым будет зал.
+      <h3>Что учитывает оценка и с каким весом</h3>
+      <ul>
+        <li>время сеанса — 34%: утренние и поздние залы пустее вечерних;</li>
+        <li>день недели — 20%: будни спокойнее выходных;</li>
+        <li>давность премьеры — 18%: новинки первых недель полнее;</li>
+        <li>формат — 12%: премиум-залы полнее, арт-показы пустее;</li>
+        <li>вместимость зала — 9%: маленькие залы пустеют иначе;</li>
+        <li>цена относительно средней по сети — 7%: дорогие сеансы продаются медленнее.</li>
+      </ul>
+      В карточке сеанса можно раскрыть «из чего сложилась оценка» и увидеть все шесть факторов этого сеанса.
+      <h3>Что это значит для вас</h3>
+      <ul>
+        <li>85–95% — почти наверняка будете сидеть почти одни;</li>
+        <li>70–84% — мало людей, спокойный сеанс;</li>
+        <li>ниже 55% — зал может быть заметным занятым.</li>
+      </ul>
+      Оценка — ориентир для выбора, а не гарантия. Точные свободные места кинотеатр покажет на шаге оформления билета.
+      <h3>Источники расписания</h3>
+      <div id="a-src"></div>
+      <h3>Шрифты</h3>
+      Заголовки — Yeseva One, интерфейс — Golos Text. Оба шрифта свободные (SIL Open Font License), вшиты в страницу и не требуют внешних сервисов.
     </div>
   </div>
+</div>
 
-  <div class="modal" id="film" role="dialog" aria-modal="true" aria-label="Фильм и все его сеансы">
-    <div class="m-card wide">
-      <button class="m-close" id="fl-close" aria-label="Закрыть">✕</button>
-      <div class="f-head">
-        <div id="fl-poster"></div>
-        <div class="f-id">
-          <h2 id="fl-title"></h2>
-          <div class="meta" id="fl-meta"></div>
-          <div class="f-stats" id="fl-stats"></div>
-          <div class="f-actions">
-            <button class="quiet" id="fl-fav">В избранное</button>
-            <button class="quiet" id="fl-share">Поделиться</button>
-            <a class="quiet" id="fl-site" target="_blank" rel="noopener">О фильме на сайте сети</a>
-          </div>
-        </div>
-      </div>
-      <div class="f-body" id="fl-body"></div>
+<div class="modal" id="keys" role="dialog" aria-modal="true" aria-label="Горячие клавиши">
+  <div class="m-card">
+    <button class="m-close" id="k-close" aria-label="Закрыть">✕</button>
+    <div class="detail-head"><h2>Горячие клавиши</h2><div class="a">Для быстрого выбора с клавиатуры</div></div>
+    <div class="keys-body">
+      <div class="krow"><kbd>/</kbd><span>поиск по фильмам, кинотеатрам и метро</span></div>
+      <div class="krow"><kbd>1…7</kbd><span>разделы: вечер, сеансы, фильмы, кинотеатры, карта, избранное, план</span></div>
+      <div class="krow"><kbd>f</kbd><span>настройки подбора</span></div>
+      <div class="krow"><kbd>m</kbd><span>меню</span></div>
+      <div class="krow"><kbd>t</kbd><span>светлая / тёмная тема</span></div>
+      <div class="krow"><kbd>p</kbd><span>подобрать сеанс на вечер</span></div>
+      <div class="krow"><kbd>Esc</kbd><span>закрыть окно или лист</span></div>
     </div>
   </div>
+</div>
 
-  <div class="modal" id="detail" role="dialog" aria-modal="true" aria-label="Кинотеатр">
-    <div class="m-card">
-      <button class="m-close" id="d-close" aria-label="Закрыть">✕</button>
-      <div class="detail-head">
-        <h2 id="d-name"></h2>
-        <div class="a" id="d-addr"></div>
-      </div>
-      <div class="detail-body" id="d-body"></div>
-    </div>
-  </div>
-
-  <div class="modal" id="about" role="dialog" aria-modal="true" aria-label="Как считается пустота зала">
-    <div class="m-card">
-      <button class="m-close" id="a-close" aria-label="Закрыть">✕</button>
-      <div class="detail-head">
-        <h2>Как считается пустота зала</h2>
-        <div class="a">Честно о том, что показывает сайт</div>
-      </div>
-      <div class="about-body">
-        Кинотеатры не публикуют число проданных билетов: точная карта мест открывается только после создания заказа, а создавать заказы ради проверки нельзя — это блокирует чужие места. Поэтому сайт показывает <b>оценку</b> того, насколько пустым будет зал.
-        <h3>Что учитывает оценка</h3>
-        <ul>
-          <li>время сеанса и день недели — утренние и будничные залы пустее;</li>
-          <li>сколько дней прошло с премьеры — новинки первых недель полнее;</li>
-          <li>формат и вместимость зала — большие залы и премиум-форматы пустеют иначе;</li>
-          <li>цена билета — дорогие сеансы продаются медленнее;</li>
-          <li>сеть и конкретный кинотеатр — проходимость места.</li>
-        </ul>
-        <h3>Что это значит для вас</h3>
-        <ul>
-          <li>85–95% — почти наверняка будете сидеть почти одни;</li>
-          <li>70–84% — мало людей, спокойный сеанс;</li>
-          <li>ниже 55% — зал может быть заметным занятым.</li>
-        </ul>
-        Оценка — ориентир для выбора, а не гарантия. Точные свободные места кинотеатр покажет на шаге оформления билета.
-        <h3>Источники расписания</h3>
-        <div id="a-src"></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="toast" id="toast"></div>
+<div class="toast" id="toast"></div>
 <script id="kino-data" type="application/json">__DATA__</script>
 <script>__LEAFLET_JS__</script>
 <script>
@@ -762,25 +1033,37 @@ const CHAIN = new Map(DATA.sources.map(s=>[s.chain,s]));
 const now = ()=>Date.now();
 const LIVE = location.protocol==='http:'||location.protocol==='https:';
 const isDark = ()=>document.documentElement.dataset.theme==='dark';
-// один фильм разных сетей — одна карточка: ключ по названию, а не по id сети
 const filmKey=f=>(f.title||'').toLowerCase().replace(/\s+/g,' ').trim();
+const $=id=>document.getElementById(id);
 
-let favs=new Set();
-try{favs=new Set(JSON.parse(localStorage.getItem('kino:favs')||'[]'));}catch{}
-function saveFavs(){try{localStorage.setItem('kino:favs',JSON.stringify([...favs]));}catch{}}
+/* ---------- память браузера ---------- */
+function loadSet(key){try{return new Set(JSON.parse(localStorage.getItem(key)||'[]'));}catch{return new Set();}}
+let favs=loadSet('kino:favs');
+let plan=loadSet('kino:plan');
+let presets=[];try{presets=JSON.parse(localStorage.getItem('kino:presets')||'[]');}catch{}
+const saveFavs=()=>{try{localStorage.setItem('kino:favs',JSON.stringify([...favs]));}catch{}};
+const savePlan=()=>{try{localStorage.setItem('kino:plan',JSON.stringify([...plan]));}catch{}};
+const savePresets=()=>{try{localStorage.setItem('kino:presets',JSON.stringify(presets));}catch{}};
 
 const state = {
   empty:60, date:DATA.today, soon:false, from:'09:00', to:'23:59',
   price:1500, couple:true, disc:new Set(), chains:new Set(DATA.sources.filter(s=>s.status!=='failed').map(s=>s.chain)),
   film:'', place:'', q:'', genre:'', sort:'emptiness', geo:null, selected:null, dateMode:'single',
-  col:null, view:'list'
+  col:null, view:'home', metro:'', comfort:new Set(), limit:60
 };
 
-/* ---------- цвет оценки ---------- */
+/* ---------- комфорт зала ---------- */
+const COMFORT={
+  recliner:'Реклайнеры', vip:'ВИП-зал', privacy:'Максимум приватности',
+  blanket:'Пледы', bar:'Кинобар в зал', sofa:'Раскладные кресла'
+};
+const comfortTags=s=>(s.comfort||[]).map(k=>COMFORT[k]).filter(Boolean);
+
+/* ---------- цвет и слова оценки ---------- */
 function emptyColor(v){
   const t=Math.max(0,Math.min(1,v/100));
   const dark=isDark();
-  const a=dark?[217,112,92]:[176,64,44], b=dark?[217,164,65]:[176,127,20], c=dark?[121,192,145]:[46,122,76];
+  const a=dark?[217,112,92]:[176,64,44], b=dark?[217,164,65]:[169,124,18], c=dark?[124,193,148]:[46,122,76];
   const mix=(x,y,k)=>x.map((v,i)=>Math.round(v+(y[i]-v)*k));
   const rgb=t<.5?mix(a,b,t*2):mix(b,c,(t-.5)*2);
   return `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
@@ -792,7 +1075,9 @@ const COLS=[
   {id:'eve',   label:'Вечером почти пусто', ok:(s,c,f)=>s.date===DATA.today&&toMin(s.time)>=19*60&&toMin(s.time)<=23*60+30&&s.emptiness>=75},
   {id:'cheap', label:'Дешёвое свидание',    ok:(s,c,f)=>s.price!=null&&s.price*2<=1000},
   {id:'work',  label:'После работы',        ok:(s,c,f)=>s.date===DATA.today&&toMin(s.time)>=18*60&&toMin(s.time)<=21*60},
+  {id:'comfort',label:'Реклайнеры и приватность', ok:(s,c,f)=>(s.comfort||[]).some(k=>k==='recliner'||k==='privacy'||k==='vip')},
   {id:'new',   label:'Премьеры',            ok:(s,c,f)=>f.releaseDate&&(Date.parse(f.releaseDate)>=now()-21*86400000)},
+  {id:'art',   label:'Арт и события',       ok:(s,c,f)=>f.isArtfilm||/theatrehd|opera|балет|спектакл|реставрац/i.test(f.sticker||'')},
   {id:'push',  label:'Пушкинская карта',    ok:(s,c,f)=>s.isPushkin||f.isPushkin||c.discounts?.pushkin},
   {id:'favs',  label:'Избранное',           ok:(s,c,f)=>favs.has(filmKey(f))},
   {id:'near',  label:'Рядом со мной',       ok:(s,c,f)=>{const d=distKm(c);return d!=null&&d<=5;}}
@@ -825,6 +1110,8 @@ function sessionOk(s,ignoreCol){
     });
     if(!ok)return false;
   }
+  if(state.comfort.size&&![...state.comfort].every(k=>(s.comfort||[]).includes(k)))return false;
+  if(state.metro&&!(c.metro||[]).some(m=>m.name===state.metro))return false;
   if(state.genre&&!(f.genres||[]).includes(state.genre))return false;
   if(state.film&&!f.title.toLowerCase().includes(state.film))return false;
   if(state.place){
@@ -858,22 +1145,39 @@ function filtered(){
   });
   return arr;
 }
+const partOf=s=>{const m=toMin(s.time);return m<12*60?'Утро':m<17*60?'День':m<21*60?'Вечер':'Поздний';};
 
-/* ---------- тема ---------- */
-function applyTheme(t){
-  document.documentElement.dataset.theme=t;
-  try{localStorage.setItem('kino:theme',t);}catch{}
-  setBaseTiles();
-  render();
+/* ---------- тема и плотность ---------- */
+function themeMode(){return document.documentElement.dataset.themeMode||'auto';}
+function resolveTheme(mode){
+  return mode==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):mode;
 }
-document.getElementById('btn-theme').onclick=()=>applyTheme(isDark()?'light':'dark');
+function applyTheme(mode){
+  document.documentElement.dataset.themeMode=mode;
+  document.documentElement.dataset.theme=resolveTheme(mode);
+  try{localStorage.setItem('kino:theme',mode);}catch{}
+  syncTheme();setBaseTiles();render();
+}
+function syncTheme(){
+  const m=themeMode();
+  document.querySelectorAll('#theme-seg button,#theme-seg-m button').forEach(b=>b.classList.toggle('on',b.dataset.mode===m));
+}
+document.querySelectorAll('#theme-seg button,#theme-seg-m button').forEach(b=>b.onclick=()=>applyTheme(b.dataset.mode));
+$('btn-theme').onclick=()=>applyTheme(isDark()?'light':'dark');
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>{if(themeMode()==='auto')applyTheme('auto');});
+function setDensity(on){
+  document.documentElement.dataset.density=on?'compact':'';
+  try{localStorage.setItem('kino:density',on?'compact':'');}catch{}
+  const b=$('btn-density');b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));
+  b.textContent=on?'Плотный список · вкл':'Плотный список';
+}
+$('btn-density').onclick=()=>setDensity(document.documentElement.dataset.density!=='compact');
 
-/* ---------- карта: Leaflet + настоящие тайлы ---------- */
+/* ---------- карта ---------- */
 const MOSCOW_BOUNDS=[[55.53,37.30],[55.93,37.90]];
 const map=L.map('map',{zoomControl:false,minZoom:9,maxZoom:18,fadeAnimation:false});
 map.attributionControl.setPrefix(false);
 map.fitBounds(MOSCOW_BOUNDS);
-// Тайлы без ключей и регистрации: OSM / Esri Light Gray (свет), Esri Dark Gray (тьма).
 const tiles={
   osm:L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
     maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}),
@@ -886,13 +1190,14 @@ let baseLayer='osm',tileErr=0;
 function setBaseTiles(){
   for(const k of Object.keys(tiles))map.removeLayer(tiles[k]);
   tileErr=0;
-  document.getElementById('map').classList.remove('tiles-invert');
+  $('map').classList.remove('tiles-invert','tiles-muted');
   if(isDark()){baseLayer='dark';tiles.dark.addTo(map);}
-  else{baseLayer='osm';tiles.osm.addTo(map);}
+  else{baseLayer='osm';tiles.osm.addTo(map);$('map').classList.add('tiles-muted');}
 }
 function fallbackTiles(){
   map.removeLayer(tiles[baseLayer]);
-  if(isDark()){baseLayer='osm';tiles.osm.addTo(map);document.getElementById('map').classList.add('tiles-invert');}
+  $('map').classList.remove('tiles-muted');
+  if(isDark()){baseLayer='osm';tiles.osm.addTo(map);$('map').classList.add('tiles-invert');}
   else{baseLayer='esri';tiles.esri.addTo(map);}
 }
 for(const k of Object.keys(tiles)){
@@ -902,11 +1207,10 @@ for(const k of Object.keys(tiles)){
   });
 }
 setBaseTiles();
-
 let markerLayer=null;
 function tipHtml(c,arr,best){
   return `<b>${esc(c.name)}</b><div class="m">${esc(c.address||'')}</div>`+
-    (arr.length?`<div style="margin-top:5px;color:${emptyColor(best)};font-weight:700">${arr.length} сеансов · лучшая пустота ${best}%</div>`
+    (arr.length?`<div style="margin-top:5px;color:${emptyColor(best)};font-weight:600">${arr.length} сеансов · лучшая пустота ${best}%</div>`
                :`<div class="m" style="margin-top:4px">нет сеансов под фильтры</div>`);
 }
 function renderMap(list){
@@ -922,7 +1226,7 @@ function renderMap(list){
     if(c.lat==null||c.lng==null)continue;
     const arr=byCin.get(c.id)||[];
     const best=arr.length?Math.max(...arr.map(s=>s.emptiness)):null;
-    const col=best==null?(isDark()?'#413a30':'#cfc6b2'):emptyColor(best);
+    const col=best==null?(isDark()?'#403930':'#cdc4b0'):emptyColor(best);
     const r=arr.length?7+13*Math.sqrt(arr.length/maxN):5;
     const d=Math.round(r*2);
     const sel=state.selected===c.id;
@@ -934,9 +1238,9 @@ function renderMap(list){
   }
   markerLayer.addTo(map);
 }
-document.getElementById('zin').onclick=()=>map.zoomIn();
-document.getElementById('zout').onclick=()=>map.zoomOut();
-document.getElementById('zfit').onclick=()=>map.fitBounds(MOSCOW_BOUNDS);
+$('zin').onclick=()=>map.zoomIn();
+$('zout').onclick=()=>map.zoomOut();
+$('zfit').onclick=()=>map.fitBounds(MOSCOW_BOUNDS);
 addEventListener('resize',()=>map.invalidateSize());
 
 /* ---------- форматирование ---------- */
@@ -958,8 +1262,12 @@ function endTime(s){
   return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 }
 const HEART='<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.6-9-9c-1.2-2.7.6-6 3.8-6 2 0 3.4 1.1 5.2 3.9C13.8 5.1 15.2 4 17.2 4c3.2 0 5 3.3 3.8 6-2 4.4-9 9-9 9Z"/></svg>';
-function favBtn(id,extra){
+const CALPLUS='<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 10h18M12 14v4m-2-2h4"/></svg>';
+function favBtn(id){
   return `<button class="fav${favs.has(id)?' on':''}" data-fav="${esc(id)}" aria-label="В избранное" title="В избранное">${HEART}</button>`;
+}
+function planBtn(id){
+  return `<button class="planbtn${plan.has(id)?' on':''}" data-plan="${esc(id)}" aria-label="В план вечера" title="В план вечера">${CALPLUS}</button>`;
 }
 function posterHtml(f,cls){
   const letter=esc((f.title||'?').trim()[0]||'?');
@@ -968,70 +1276,208 @@ function posterHtml(f,cls){
     :`<div class="poster ph ${cls||''}">${letter}</div>`;
 }
 function plural(n,a,b,c){const m=n%100;if(m>=11&&m<=14)return c;const k=n%10;return k===1?a:k>=2&&k<=4?b:c;}
+function badgeOf(f){
+  const st=f.sticker||'';
+  if(/премьера/i.test(st))return '<span class="badge hot">Премьера</span>';
+  if(f.isArtfilm||/theatrehd|opera|балет|спектакл/i.test(st))return '<span class="badge">Арт-событие</span>';
+  if(/субтитры/i.test(st))return '<span class="badge">Субтитры</span>';
+  if(/3d/i.test(st))return '<span class="badge">3D</span>';
+  if(/реставрац/i.test(st))return '<span class="badge">Реставрация</span>';
+  return '';
+}
 
-/* ---------- шапка-афиша: живой вечер ---------- */
+/* ---------- навигация ---------- */
+const NAV=[
+  {id:'home',label:'Вечер',icon:'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/>'},
+  {id:'sessions',label:'Сеансы',icon:'<path d="M4 6h16M4 12h16M4 18h10"/>'},
+  {id:'films',label:'Фильмы',icon:'<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 9h4m-4 6h4m10-6h4m-4 6h4"/>'},
+  {id:'cinemas',label:'Кинотеатры',icon:'<path d="M4 21V8l8-5 8 5v13M9 21v-6h6v6M4 21h16"/>'},
+  {id:'map',label:'Карта',icon:'<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2Zm0 0v14m6-12v14"/>'},
+  {id:'favs',label:'Избранное',icon:'<path d="M12 20s-7-4.6-9-9c-1.2-2.7.6-6 3.8-6 2 0 3.4 1.1 5.2 3.9C13.8 5.1 15.2 4 17.2 4c3.2 0 5 3.3 3.8 6-2 4.4-9 9-9 9Z"/>'},
+  {id:'plan',label:'План вечера',icon:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M8 3v4m8-4v4M3 10h18m-13 4 2 2 4-4"/>'}
+];
+const TABS=['home','films','map','plan'];
+function navHtml(cls){
+  return NAV.map(n=>`<button class="${cls}" data-view="${n.id}"><svg viewBox="0 0 24 24">${n.icon}</svg><span>${n.label}</span><span class="n" data-navcount="${n.id}"></span></button>`).join('');
+}
+$('rail-nav').innerHTML=navHtml('navitem');
+$('menu-nav').innerHTML=navHtml('navitem');
+$('tabbar').innerHTML=TABS.map(id=>{const n=NAV.find(x=>x.id===id);
+  return `<button data-view="${id}"><svg viewBox="0 0 24 24">${n.icon}</svg><span>${n.label}</span><span class="n" data-navcount="${id}"></span></button>`;
+}).join('')+`<button data-menu="1"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>Ещё</span><span class="n" id="tab-filters"></span></button>`;
+function setView(v){
+  state.view=v;state.limit=60;
+  document.body.dataset.view=v;
+  document.querySelectorAll('[data-view]').forEach(b=>{
+    if(b.tagName==='BUTTON')b.classList.toggle('on',b.dataset.view===v);
+  });
+  if(v==='map'||v==='sessions')setTimeout(()=>map.invalidateSize(),60);
+  $('feed').scrollTop=0;
+  scrollTo(0,0);
+}
+document.addEventListener('click',e=>{
+  const nv=e.target.closest('button[data-view]');
+  if(nv){setView(nv.dataset.view);document.body.classList.remove('menu-open');render();return;}
+  if(e.target.closest('button[data-menu]')){document.body.classList.add('menu-open');return;}
+});
+$('btn-menu').onclick=()=>document.body.classList.add('menu-open');
+$('menu-close').onclick=()=>document.body.classList.remove('menu-open');
+
+/* ---------- шапка-афиша ---------- */
+function eveningSessions(){
+  return DATA.sessions.filter(s=>s.date===DATA.today&&toMin(s.time)>=19*60&&toMin(s.time)<=23*60+30&&s.emptiness>=75);
+}
 function renderHero(){
   const h=new Date().getHours();
-  document.getElementById('greet').textContent=
-    h<5?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер';
-  const eve=DATA.sessions.filter(s=>s.date===DATA.today&&toMin(s.time)>=19*60&&toMin(s.time)<=23*60+30&&s.emptiness>=75);
+  $('greet').textContent=h<5?'Доброй ночи':h<12?'Доброе утро':h<18?'Добрый день':'Добрый вечер';
+  const eve=eveningSessions();
   const cins=new Set(eve.map(s=>s.cinemaId)).size;
   const prices=eve.map(s=>s.price).filter(p=>p!=null);
   const min2=prices.length?Math.min(...prices)*2:null;
   const ageMin=Math.max(0,Math.round((now()-Date.parse(DATA.generatedAt))/60000));
-  document.getElementById('hero-title').innerHTML=eve.length
+  $('hero-title').innerHTML=eve.length
     ?`Сегодня вечером — <b>${eve.length}</b> ${plural(eve.length,'почти пустой зал','почти пустых зала','почти пустых залов')}`
     :'Сегодня вечером спокойных залов не нашлось — посмотрите завтра';
-  document.getElementById('hero-sub').textContent=
+  $('hero-sub').textContent=
     (eve.length?`${cins} ${plural(cins,'кинотеатр','кинотеатра','кинотеатров')}${min2!=null?` · от ${rub(min2)} за двоих`:''} · `:'')+
     `данные ${ageMin} ${plural(ageMin,'минуту','минуты','минут')} назад · обновляются сами каждые 5 минут`;
 }
-
-/* ---------- подборки ---------- */
 function renderCols(){
   const base=DATA.sessions.filter(s=>sessionOk(s,true));
-  const box=document.getElementById('cols');
-  box.innerHTML=COLS.map(def=>{
+  $('cols').innerHTML=COLS.map(def=>{
     const n=def.id==='near'&&!state.geo?null:base.filter(s=>{
       const c=CIN.get(s.cinemaId),f=FILM.get(s.filmId);
       return c&&f&&def.ok(s,c,f);
     }).length;
-    return `<button class="colchip${state.col===def.id?' on':''}" data-col="${def.id}">${def.label}${n!=null?`<span class="n">${n}</span>`:''}</button>`;
+    return `<button class="colchip${state.col===def.id?' on':''}${n===0?' zero':''}" data-col="${def.id}">${def.label}${n!=null?`<span class="n">${n}</span>`:''}</button>`;
   }).join('');
-  box.querySelectorAll('.colchip').forEach(b=>b.onclick=()=>applyCol(b.dataset.col));
+  $('cols').querySelectorAll('.colchip').forEach(b=>b.onclick=()=>applyCol(b.dataset.col));
 }
 function applyCol(id){
-  if(id==='near'&&!state.geo){
-    if(!navigator.geolocation){toast('Геолокация недоступна в этом браузере');return;}
-    navigator.geolocation.getCurrentPosition(p=>{
-      state.geo={lat:p.coords.latitude,lng:p.coords.longitude};
-      state.col='near';state.sort='distance';syncSort();render();
-      toast('Показываем залы рядом с вами');
-    },()=>toast('Не удалось определить местоположение'));
-    return;
-  }
+  if(id==='near'&&!state.geo){requestGeo(()=>{state.col='near';state.sort='distance';syncSort();render();toast('Показываем залы рядом с вами');});return;}
   state.col=state.col===id?null:id;
+  if(state.col&&state.view==='home')setView('sessions');
   render();
 }
-document.getElementById('btn-favs').onclick=()=>{
-  if(!favs.size){toast('Пока пусто: нажмите сердечко на фильме, чтобы сохранить его');return;}
-  state.col=state.col==='favs'?null:'favs';
-  setView('films');
-  render();
-};
-function toggleFav(id){
-  favs.has(id)?favs.delete(id):favs.add(id);
-  saveFavs();render();
-  toast(favs.has(id)?'Фильм сохранён в избранное':'Фильм убран из избранного');
+function requestGeo(ok){
+  if(!navigator.geolocation){toast('Геолокация недоступна в этом браузере');return;}
+  navigator.geolocation.getCurrentPosition(p=>{
+    state.geo={lat:p.coords.latitude,lng:p.coords.longitude};ok();
+  },()=>toast('Не удалось определить местоположение'));
 }
 
-/* ---------- список сеансов ---------- */
+/* ---------- карточка сеанса ---------- */
+function cardHtml(s){
+  const c=CIN.get(s.cinemaId),f=FILM.get(s.filmId);
+  const col=emptyColor(s.emptiness);
+  const ch=CHAIN.get(s.chain);
+  const price=s.price?(state.couple?s.price*2:s.price):null;
+  const tags=[];
+  if(s.isPushkin||f.isPushkin)tags.push('<span class="pushkin">Пушкинская карта</span>');
+  for(const t of comfortTags(s))tags.push(`<span class="cf">${esc(t)}</span>`);
+  if(s.hall)tags.push(`<span>${esc(s.hall)}${s.hallSeats?` · ${s.hallSeats} мест`:''}</span>`);
+  if(s.format)tags.push(`<span>${esc(s.format)}</span>`);
+  const end=endTime(s);
+  if(end)tags.push(`<span>закончится ≈ ${end}</span>`);
+  const occ=s.estimatedOccupied!=null?`≈ ${s.estimatedOccupied} чел.`:'';
+  const d=distKm(c);
+  return `<article class="card${state.selected===s.cinemaId?' sel':''}" data-ses="${s.id}">
+    ${posterHtml(f)}
+    <div class="info">
+      <h4><span>${esc(f.title)}</span><span class="acts">${favBtn(filmKey(f))}${planBtn(s.id)}</span></h4>
+      <div class="meta">${[f.age!=null?f.age+'+':null,f.duration?f.duration+' мин':null,(f.genres||[]).slice(0,2).join(', ')||null].filter(Boolean).join(' · ')}</div>
+      <div class="cinema"><span class="dot" style="background:${ch?.color||'#888'}"></span><span data-cinlink="${s.cinemaId}">${esc(c.name)}</span>
+        ${c.metro?.length?`<span class="dim">· м. ${esc(c.metro[0].name)}</span>`:''}
+        ${d!=null?`<span class="dim">· ${d.toFixed(1)} км</span>`:''}
+      </div>
+      ${tags.length?`<div class="tags">${tags.join('')}</div>`:''}
+    </div>
+    <div class="side">
+      <div class="when">
+        <span class="time">${esc(s.time)}</span>
+        <span class="date">${fmtDate(s.date)}</span>
+        ${state.soon?`<span class="soon">${soonText(s.ts)}</span>`:''}
+      </div>
+      <div class="occ" style="color:${col}">${s.emptiness}%<span>${emptyWord(s.emptiness)}</span>
+        <i class="meter"><i style="width:${s.emptiness}%;background:${col}"></i></i>
+      </div>
+      <div class="deal">
+        <div class="price${price!=null?'':' na'}">${price!=null?rub(price):'цена на сайте'}
+          <small>${price!=null?(state.couple?`за двоих · ${rub(s.price)} билет`:'за билет'):'за билет'}${occ?` · ${occ}`:''}</small>
+        </div>
+        <a class="buy" href="${esc(s.buyUrl)}" target="_blank" rel="noopener">Билеты</a>
+      </div>
+    </div>
+  </article>`;
+}
+function bindCards(box){
+  box.addEventListener('click',e=>{
+    const act=e.target.closest('[data-act]');
+    if(act){
+      if(act.dataset.act==='loosen'){state.empty=40;$('f-empty').value=40;$('v-empty').textContent='40%';}
+      if(act.dataset.act==='alldays'){state.dateMode='all';}
+      if(act.dataset.act==='reset'){resetFilters();return;}
+      if(act.dataset.act==='goto'){setView(act.dataset.goto);}
+      buildFilters();render();return;
+    }
+    const fav=e.target.closest('.fav');
+    if(fav){toggleFav(fav.dataset.fav);return;}
+    const pb=e.target.closest('.planbtn');
+    if(pb){togglePlan(pb.dataset.plan);return;}
+    const cin=e.target.closest('[data-cinlink]');
+    if(cin){openCinema(cin.dataset.cinlink);return;}
+    const card=e.target.closest('.card');
+    if(card&&!e.target.closest('a')){const s=SES.get(card.dataset.ses);if(s)openSession(s);}
+    const fc=e.target.closest('.fcard');
+    if(fc){openFilm(fc.dataset.film);return;}
+    const cc=e.target.closest('.ccard');
+    if(cc){openCinema(cc.dataset.cin);return;}
+  });
+}
+
+/* ---------- главная ---------- */
+function renderHome(){
+  $('list-title').textContent='Вечер';
+  $('list-count').textContent='';
+  $('list-sub').textContent='Москва · '+fmtDate(DATA.today);
+  const eve=eveningSessions().sort((a,b)=>b.emptiness-a.emptiness||a.ts-b.ts);
+  const cheap=DATA.sessions.filter(s=>s.date===DATA.today&&s.price!=null&&s.price*2<=1000&&s.emptiness>=60)
+    .sort((a,b)=>(a.price-b.price)||b.emptiness-a.emptiness);
+  const prem=DATA.films.filter(f=>f.releaseDate&&Date.parse(f.releaseDate)>=now()-21*86400000)
+    .filter(f=>DATA.sessions.some(s=>s.filmId===f.id&&s.date===DATA.today));
+  const seen=new Set();const premU=prem.filter(f=>{const k=filmKey(f);if(seen.has(k))return false;seen.add(k);return true;});
+  const byCin=new Map();
+  for(const s of DATA.sessions.filter(s=>s.date===DATA.today)){
+    if(!byCin.has(s.cinemaId))byCin.set(s.cinemaId,[]);
+    byCin.get(s.cinemaId).push(s);
+  }
+  const topCin=[...byCin.entries()].map(([id,arr])=>({c:CIN.get(id),best:Math.max(...arr.map(s=>s.emptiness)),n:arr.length}))
+    .sort((a,b)=>b.best-a.best||b.n-a.n).slice(0,3);
+  const block=(title,n,all,inner)=>`<section class="block"><div class="block-h"><h2>${title}</h2><span class="n">${n}</span>${all?`<button class="all" data-act="goto" data-goto="${all}">смотреть все</button>`:''}</div>${inner}</section>`;
+  const pl=planSessions();
+  const planBlock=pl.length?block('Ваш план вечера',pl.length+' '+plural(pl.length,'сеанс','сеанса','сеансов'),'plan',
+    `<div class="plan-sum"><span class="big num">${rub(pl.reduce((a,s)=>a+(s.price??0),0)*2)}</span>
+     <span class="k">за двоих · ${fmtDate(pl[0].date)} · ${pl[0].time} — ${endTime(pl[pl.length-1])||'…'}</span>
+     <span class="k">${pl.map(s=>esc(FILM.get(s.filmId)?.title||'')).join(' → ')}</span></div>`):'';
+  $('home-blocks').innerHTML=planBlock+
+    block('Лучшее на вечер',eve.length+' '+plural(eve.length,'зал','зала','залов'),'sessions',
+      eve.length?`<div class="home-cards">${eve.slice(0,3).map(cardHtml).join('')}</div>`
+        :`<div class="empty-state">Сегодня вечером почти пустых залов нет. Загляните в «Сеансы» на завтра или ослабьте порог пустоты.</div>`)+
+    (premU.length?block('Премьеры и события',premU.length+' '+plural(premU.length,'фильм','фильма','фильмов'),'films',
+      `<div class="strip">${premU.slice(0,12).map(f=>filmCardHtml(f,DATA.sessions.filter(s=>s.filmId===f.id))).join('')}</div>`):'')+
+    block('Дешёвое свидание',cheap.length+' '+plural(cheap.length,'сеанс','сеанса','сеансов'),'sessions',
+      cheap.length?`<div class="home-cards">${cheap.slice(0,3).map(cardHtml).join('')}</div>`
+        :`<div class="empty-state">Сегодня сеансов до 1000 ₽ за двоих не нашлось.</div>`)+
+    block('Где пустее всего',topCin.length+' '+plural(topCin.length,'кинотеатр','кинотеатра','кинотеатров'),'cinemas',
+      `<div class="cinemas">${topCin.map(x=>cinemaCardHtml(x.c,x.n,x.best)).join('')}</div>`);
+}
+
+/* ---------- сеансы: группы по времени суток ---------- */
 function renderList(list){
-  const box=document.getElementById('cards');
-  document.getElementById('list-title').textContent='Сеансы';
-  document.getElementById('list-count').textContent=list.length;
-  document.getElementById('list-sub').textContent=
-    state.soon?'ближайшие от текущего момента':fmtDate(state.date)+` · ${state.from}–${state.to}`;
+  $('list-title').textContent='Сеансы';
+  $('list-count').textContent=list.length;
+  $('list-sub').textContent=state.soon?'ближайшие от текущего момента':(state.dateMode==='all'?'все дни расписания':fmtDate(state.date))+` · ${state.from}–${state.to}`;
+  const box=$('groups');
   if(!list.length){
     box.innerHTML=`<div class="empty-state">Под эти условия сеансов нет.<br>Попробуйте ослабить условия — или посмотрите другой день.
       <div class="row">
@@ -1039,72 +1485,39 @@ function renderList(list){
         <button class="quiet" data-act="alldays">Все дни</button>
         <button class="quiet" data-act="reset">Сбросить</button>
       </div></div>`;
+    $('more').hidden=true;
     return;
   }
-  const top=list.slice(0,300);
-  box.innerHTML=top.map(s=>{
-    const c=CIN.get(s.cinemaId),f=FILM.get(s.filmId);
-    const col=emptyColor(s.emptiness);
-    const ch=CHAIN.get(s.chain);
-    const price=s.price?(state.couple?s.price*2:s.price):null;
-    const tags=[];
-    if(s.isPushkin||f.isPushkin)tags.push('<span class="pushkin">Пушкинская карта</span>');
-    if(s.hall)tags.push(`<span>${esc(s.hall)}${s.hallSeats?` · ${s.hallSeats} мест`:''}</span>`);
-    if(s.format)tags.push(`<span>${esc(s.format)}</span>`);
-    const end=endTime(s);
-    if(end)tags.push(`<span>закончится ≈ ${end}</span>`);
-    const occ=s.estimatedOccupied!=null?`≈ ${s.estimatedOccupied} чел.`:'';
-    const d=distKm(c);
-    return `<article class="card${state.selected===s.cinemaId?' sel':''}" data-ses="${s.id}">
-      ${posterHtml(f)}
-      <div class="info">
-        <h4><span>${esc(f.title)}</span>${favBtn(filmKey(f))}</h4>
-        <div class="meta">${[f.age!=null?f.age+'+':null,f.duration?f.duration+' мин':null,(f.genres||[]).slice(0,2).join(', ')||null].filter(Boolean).join(' · ')}</div>
-        <div class="cinema"><span class="dot" style="background:${ch?.color||'#888'}"></span><span data-cinlink="${s.cinemaId}">${esc(c.name)}</span>
-          ${c.metro?.length?`<span class="dim">· м. ${esc(c.metro[0].name)}</span>`:''}
-          ${d!=null?`<span class="dim">· ${d.toFixed(1)} км</span>`:''}
-        </div>
-        ${tags.length?`<div class="tags">${tags.join('')}</div>`:''}
-      </div>
-      <div class="side">
-        <div class="when">
-          <span class="time">${esc(s.time)}</span>
-          <span class="date">${fmtDate(s.date)}</span>
-          ${state.soon?`<span class="soon">${soonText(s.ts)}</span>`:''}
-        </div>
-        <div class="occ" style="color:${col}">${s.emptiness}%<span>${emptyWord(s.emptiness)}</span>
-          <i class="meter"><i style="width:${s.emptiness}%;background:${col}"></i></i>
-        </div>
-        <div class="deal">
-          <div class="price${price!=null?'':' na'}">${price!=null?rub(price):'цена на сайте'}
-            <small>${price!=null?(state.couple?`за двоих · ${rub(s.price)} билет`:'за билет'):'за билет'}${occ?` · ${occ}`:''}</small>
-          </div>
-          <a class="buy" href="${esc(s.buyUrl)}" target="_blank" rel="noopener">Билеты</a>
-        </div>
-      </div>
-    </article>`;
-  }).join('');
-  if(list.length>300){
-    box.insertAdjacentHTML('beforeend',`<div class="empty-state" style="padding:16px">Показаны первые 300 из ${list.length}. Уточните условия в «Настроить».</div>`);
+  const shown=list.slice(0,state.limit);
+  const groups=new Map();
+  for(const s of shown){
+    const p=partOf(s);
+    if(!groups.has(p))groups.set(p,[]);
+    groups.get(p).push(s);
   }
+  box.innerHTML=[...groups.entries()].map(([p,arr])=>
+    `<div class="group-h"><b>${p}</b><span>${arr.length} ${plural(arr.length,'сеанс','сеанса','сеансов')}</span></div><div class="cards">${arr.map(cardHtml).join('')}</div>`
+  ).join('');
+  $('more').hidden=list.length<=state.limit;
+  $('more').textContent=`Показать ещё ${Math.min(60,list.length-state.limit)} из ${list.length-state.limit}`;
 }
-document.getElementById('cards').addEventListener('click',e=>{
-  const act=e.target.closest('[data-act]');
-  if(act){
-    if(act.dataset.act==='loosen'){state.empty=40;document.getElementById('f-empty').value=40;document.getElementById('v-empty').textContent='40%';}
-    if(act.dataset.act==='alldays'){state.dateMode='all';}
-    if(act.dataset.act==='reset'){resetFilters();return;}
-    buildFilters();render();return;
-  }
-  const fav=e.target.closest('.fav');
-  if(fav){toggleFav(fav.dataset.fav);return;}
-  const cin=e.target.closest('[data-cinlink]');
-  if(cin){openCinema(cin.dataset.cinlink);return;}
-  const card=e.target.closest('.card');
-  if(card&&!e.target.closest('a')){const s=SES.get(card.dataset.ses);if(s)openSession(s);}
-});
+$('more').onclick=()=>{state.limit+=60;render();};
 
-/* ---------- афиша фильмами ---------- */
+/* ---------- фильмы ---------- */
+function filmCardHtml(f,arr){
+  const best=arr.length?Math.max(...arr.map(s=>s.emptiness)):0;
+  const min=arr.length?Math.min(...arr.map(s=>s.price??1e9)):1e9;
+  const col=emptyColor(best);
+  return `<article class="fcard" data-film="${esc(filmKey(f))}">
+    ${badgeOf(f)}${posterHtml(f)}
+    <div class="fb">
+      <div class="fb-h"><h4>${esc(f.title)}</h4>${favBtn(filmKey(f))}</div>
+      <div class="meta">${[f.age!=null?f.age+'+':null,f.duration?f.duration+' мин':null,(f.genres||[]).slice(0,2).join(', ')||null].filter(Boolean).join(' · ')}</div>
+      <div class="frow"><span>${arr.length} ${plural(arr.length,'сеанс','сеанса','сеансов')}</span><b>${min<1e9?'от '+rub(min*2):'цена на сайте'}</b></div>
+      <div class="fempty" style="color:${col}">лучший зал · ${best}% ${emptyWord(best)}</div>
+    </div>
+  </article>`;
+}
 function renderFilms(list){
   const byFilm=new Map();
   for(const s of list){
@@ -1113,67 +1526,222 @@ function renderFilms(list){
     if(!byFilm.has(k))byFilm.set(k,{f,arr:[]});
     byFilm.get(k).arr.push(s);
   }
-  const rows=[...byFilm.values()].map(({f,arr})=>({
-    f, arr,
-    best:Math.max(...arr.map(s=>s.emptiness)),
-    min:Math.min(...arr.map(s=>s.price??1e9))
-  })).sort((a,b)=>b.best-a.best||b.arr.length-a.arr.length);
-  document.getElementById('list-title').textContent='Фильмы';
-  document.getElementById('list-count').textContent=rows.length;
-  document.getElementById('list-sub').textContent='сеансы под ваши условия · нажмите на фильм, чтобы выбрать кинотеатр';
-  const box=document.getElementById('films');
-  if(!rows.length){
-    box.innerHTML=`<div class="empty-state" style="grid-column:1/-1">Под эти условия фильмов нет. Ослабьте порог пустоты или выберите другой день.</div>`;
+  const rows=[...byFilm.values()].sort((a,b)=>Math.max(...b.arr.map(s=>s.emptiness))-Math.max(...a.arr.map(s=>s.emptiness))||b.arr.length-a.arr.length);
+  $('list-title').textContent='Фильмы';
+  $('list-count').textContent=rows.length;
+  $('list-sub').textContent='сеансы под ваши условия · нажмите на фильм, чтобы выбрать кинотеатр';
+  const genres=[...new Set(DATA.films.flatMap(f=>f.genres||[]))].sort((a,b)=>a.localeCompare(b,'ru'));
+  $('genre-chips').innerHTML=`<button class="chip${state.genre?'':' on'}" data-genre="">Все жанры</button>`+
+    genres.map(g=>`<button class="chip${state.genre===g?' on':''}" data-genre="${esc(g)}">${esc(g)}</button>`).join('');
+  $('genre-chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{state.genre=b.dataset.genre;$('f-genre').value=state.genre;render();});
+  $('films-grid').innerHTML=rows.length?rows.slice(0,120).map(({f,arr})=>filmCardHtml(f,arr)).join('')
+    :`<div class="empty-state" style="grid-column:1/-1">Под эти условия фильмов нет. Ослабьте порог пустоты или выберите другой день.</div>`;
+}
+
+/* ---------- кинотеатры ---------- */
+function cinemaCardHtml(c,n,best){
+  const ch=CHAIN.get(c.chain);
+  const all=DATA.sessions.filter(s=>s.cinemaId===c.id);
+  const prices=all.map(s=>s.price).filter(p=>p!=null);
+  const min2=prices.length?Math.min(...prices)*2:null;
+  const today=all.filter(s=>s.date===DATA.today).length;
+  const col=emptyColor(best);
+  const d=distKm(c);
+  const cf=[...new Set(all.flatMap(s=>s.comfort||[]))].slice(0,3).map(k=>COMFORT[k]).filter(Boolean);
+  return `<article class="ccard" data-cin="${c.id}">
+    <h4><span class="dot" style="background:${ch?.color||'#888'}"></span><span>${esc(c.name)}</span></h4>
+    <div class="addr">${esc(c.address||'')}${d!=null?` · ${d.toFixed(1)} км от вас`:''}</div>
+    ${c.metro?.length?`<div class="mrow">${c.metro.slice(0,3).map(m=>`<span class="m">м. ${esc(m.name)}</span>`).join('')}</div>`:''}
+    <div class="cstats"><span><b>${today}</b> сегодня</span><span><b>${n}</b> под условия</span>${min2!=null?`<span>от <b>${rub(min2)}</b> за двоих</span>`:''}</div>
+    <div class="cbar"><i style="width:${best}%;background:${col}"></i></div>
+    <div class="meta" style="color:${col};font-weight:600">лучший зал сегодня · ${best}% ${emptyWord(best)}</div>
+    ${cf.length?`<div class="tags">${cf.map(t=>`<span class="cf">${esc(t)}</span>`).join('')}</div>`:''}
+  </article>`;
+}
+function renderCinemas(list){
+  const byCin=new Map();
+  for(const s of list){
+    if(!byCin.has(s.cinemaId))byCin.set(s.cinemaId,[]);
+    byCin.get(s.cinemaId).push(s);
+  }
+  const rows=[...byCin.entries()].map(([id,arr])=>({c:CIN.get(id),arr,best:Math.max(...arr.map(s=>s.emptiness))}))
+    .sort((a,b)=>b.best-a.best||b.arr.length-a.arr.length);
+  $('list-title').textContent='Кинотеатры';
+  $('list-count').textContent=rows.length;
+  $('list-sub').textContent='отсортированы по пустоте лучшего зала · нажмите, чтобы открыть расписание';
+  const metros=[...new Set(DATA.cinemas.flatMap(c=>(c.metro||[]).map(m=>m.name)))].sort((a,b)=>a.localeCompare(b,'ru'));
+  $('metro-chips').innerHTML=`<button class="chip${state.metro?'':' on'}" data-metro="">Вся Москва</button>`+
+    metros.map(m=>`<button class="chip${state.metro===m?' on':''}" data-metro="${esc(m)}">${esc(m)}</button>`).join('');
+  $('metro-chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{state.metro=b.dataset.metro;render();});
+  $('cinemas-grid').innerHTML=rows.length?rows.map(({c,arr,best})=>cinemaCardHtml(c,arr.length,best)).join('')
+    :`<div class="empty-state" style="grid-column:1/-1">Под эти условия кинотеатров нет. Ослабьте порог пустоты или снимите фильтр метро.</div>`;
+}
+
+/* ---------- избранное ---------- */
+function renderFavs(){
+  $('list-title').textContent='Избранное';
+  $('list-count').textContent=favs.size;
+  $('list-sub').textContent='фильмы сохранены в этом браузере · сердечко на любой карточке';
+  const rows=DATA.films.filter(f=>favs.has(filmKey(f)));
+  const seen=new Set();const uniq=rows.filter(f=>{const k=filmKey(f);if(seen.has(k))return false;seen.add(k);return true;});
+  $('favs-grid').innerHTML=uniq.length
+    ?uniq.map(f=>filmCardHtml(f,DATA.sessions.filter(s=>filmKey(FILM.get(s.filmId))===filmKey(f)))).join('')
+    :`<div class="empty-state" style="grid-column:1/-1">Пока пусто. Нажмите сердечко на фильме — он появится здесь и в подборке «Избранное».<div class="row"><button class="quiet" data-act="goto" data-goto="films">Открыть афишу</button></div></div>`;
+}
+
+/* ---------- план вечера ---------- */
+function planSessions(){return [...plan].map(id=>SES.get(id)).filter(Boolean).sort((a,b)=>a.ts-b.ts);}
+function togglePlan(id){
+  plan.has(id)?plan.delete(id):plan.add(id);
+  savePlan();render();
+  toast(plan.has(id)?'Сеанс добавлен в план вечера':'Сеанс убран из плана');
+}
+function renderPlan(){
+  const arr=planSessions();
+  $('list-title').textContent='План вечера';
+  $('list-count').textContent=arr.length;
+  $('list-sub').textContent='сохраняется в браузере · календарь и ссылка для второго человека';
+  if(!arr.length){
+    $('plan-body').innerHTML=`<div class="empty-state">План пуст. Добавьте сеанс кнопкой с календарём на карточке или в окне сеанса — здесь появится маршрут вечера с ценами и временем окончания.
+      <div class="row"><button class="quiet" data-act="pick">Подобрать сеанс на вечер</button><button class="quiet" data-act="goto" data-goto="sessions">Открыть сеансы</button></div></div>`;
     return;
   }
-  box.innerHTML=rows.slice(0,120).map(({f,arr,best,min})=>{
-    const col=emptyColor(best);
-    return `<article class="fcard" data-film="${esc(filmKey(f))}">
-      ${posterHtml(f)}
-      <div class="fb">
-        <div class="fb-h"><h4>${esc(f.title)}</h4>${favBtn(filmKey(f))}</div>
-        <div class="meta">${[f.age!=null?f.age+'+':null,f.duration?f.duration+' мин':null,(f.genres||[]).slice(0,2).join(', ')||null].filter(Boolean).join(' · ')}</div>
-        <div class="frow"><span>${arr.length} ${plural(arr.length,'сеанс','сеанса','сеансов')}</span><b>${min<1e9?'от '+rub(min*2):'цена на сайте'}</b></div>
-        <div class="fempty" style="color:${col}">лучший зал · ${best}% ${emptyWord(best)}</div>
-      </div>
-    </article>`;
-  }).join('');
-  box.querySelectorAll('.fcard').forEach(el=>el.addEventListener('click',e=>{
-    const fav=e.target.closest('.fav');
-    if(fav){toggleFav(fav.dataset.fav);return;}
-    openFilm(el.dataset.film);
+  const total=arr.reduce((a,s)=>a+(s.price??0),0)*2;
+  const known=arr.every(s=>s.price!=null);
+  let warn='';
+  for(let i=1;i<arr.length;i++){
+    const prev=arr[i-1],cur=arr[i];
+    const pe=prev.ts+(FILM.get(prev.filmId)?.duration||120)*60000;
+    if(cur.ts<pe)warn='Сеансы пересекаются по времени — проверьте порядок.';
+  }
+  $('plan-body').innerHTML=`
+    <div class="plan-sum">
+      <span class="big num">${known?rub(total):'от '+rub(total)}</span><span class="k">за двоих · ${arr.length} ${plural(arr.length,'сеанс','сеанса','сеансов')}</span>
+      <span class="k">${fmtDate(arr[0].date)} · ${arr[0].time} — ${endTime(arr[arr.length-1])||'…'}</span>
+    </div>
+    ${warn?`<div class="note" style="color:var(--mid);margin:0 0 10px">${warn}</div>`:''}
+    <div class="plan-actions">
+      <button class="quiet" id="plan-ics">Скачать календарь (.ics)</button>
+      <button class="quiet" id="plan-share">Поделиться планом</button>
+      <button class="quiet" id="plan-clear">Очистить план</button>
+    </div>
+    ${arr.map(s=>{
+      const c=CIN.get(s.cinemaId),f=FILM.get(s.filmId);
+      const end=endTime(s);
+      const p=s.price!=null?s.price*2:null;
+      return `<div class="plan-row" data-ses="${s.id}">
+        <div class="pt num">${esc(s.time)}<small>${end?'до '+end:''}</small></div>
+        <div class="pi"><h4>${esc(f.title)}</h4>
+          <div class="meta">${esc(c.name)}${c.metro?.length?' · м. '+esc(c.metro[0].name):''} · ${fmtDate(s.date)}</div>
+          <div class="meta" style="color:${emptyColor(s.emptiness)};font-weight:600">${s.emptiness}% · ${emptyWord(s.emptiness)}${p!=null?' · '+rub(p)+' за двоих':''}</div>
+        </div>
+        <div class="pa">
+          <a class="buy" href="${esc(s.buyUrl)}" target="_blank" rel="noopener">Билеты</a>
+          <button class="quiet" data-planrm="${s.id}">Убрать</button>
+        </div>
+      </div>`;
+    }).join('')}`;
+  $('plan-ics').onclick=()=>downloadIcs(arr,'kino-plan.ics');
+  $('plan-share').onclick=()=>sharePlan();
+  $('plan-clear').onclick=()=>{plan.clear();savePlan();render();toast('План очищен');};
+  $('plan-body').querySelectorAll('[data-planrm]').forEach(b=>b.onclick=()=>togglePlan(b.dataset.planrm));
+  $('plan-body').querySelectorAll('.plan-row').forEach(r=>r.addEventListener('click',e=>{
+    if(e.target.closest('a,button'))return;
+    const s=SES.get(r.dataset.ses);if(s)openSession(s);
   }));
 }
 
-/* ---------- подобранный сеанс + альтернативы ---------- */
+/* ---------- календарь .ics ---------- */
+const icsEsc=s=>String(s??'').replace(/\\/g,'\\\\').replace(/[,;]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+const icsZ=ts=>new Date(ts).toISOString().replace(/[-:]/g,'').replace(/\.\d{3}/,'');
+function icsFor(arr){
+  const lines=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//kino-dlya-dvoih//RU','CALSCALE:GREGORIAN','METHOD:PUBLISH'];
+  for(const s of arr){
+    const c=CIN.get(s.cinemaId),f=FILM.get(s.filmId);
+    const end=s.ts+(f?.duration||120)*60000;
+    lines.push('BEGIN:VEVENT',
+      'UID:'+s.id+'@kino-dlya-dvoih',
+      'DTSTAMP:'+icsZ(now()),
+      'DTSTART:'+icsZ(s.ts),
+      'DTEND:'+icsZ(end),
+      'SUMMARY:'+icsEsc(f?.title||'Кино'),
+      'LOCATION:'+icsEsc((c?.name||'')+(c?.address?', '+c.address:'')),
+      'DESCRIPTION:'+icsEsc(`Пустота зала ≈ ${s.emptiness}% (${emptyWord(s.emptiness)}). `+
+        (s.price!=null?`За двоих ≈ ${s.price*2} ₽. `:'')+`Билеты: ${s.buyUrl}`),
+      'URL:'+s.buyUrl,
+      'END:VEVENT');
+  }
+  lines.push('END:VCALENDAR');
+  return lines.join('\r\n');
+}
+function downloadIcs(arr,name){
+  const blob=new Blob([icsFor(arr)],{type:'text/calendar;charset=utf-8'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=name;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  toast('Файл календаря скачан — откройте его, чтобы добавить событие');
+}
+
+/* ---------- поделиться ---------- */
+function copyText(url,msg){
+  const done=()=>toast(msg||'Ссылка скопирована — отправьте её второму человеку');
+  if(navigator.clipboard?.writeText){navigator.clipboard.writeText(url).then(done,()=>toast(url));}
+  else toast(url);
+}
+function share(kind,id){copyText(location.href.split('#')[0]+'#'+kind+'='+id);}
+function sharePlan(){
+  const ids=planSessions().map(s=>s.id);
+  if(!ids.length){toast('План пуст — добавьте сеансы');return;}
+  copyText(location.href.split('#')[0]+'#plan='+ids.join(','),'Ссылка на план скопирована');
+}
+function shareFilters(){
+  const pick={empty:state.empty,date:state.date,dateMode:state.dateMode,from:state.from,to:state.to,
+    price:state.price,couple:state.couple,genre:state.genre,col:state.col,sort:state.sort,metro:state.metro,
+    comfort:[...state.comfort],disc:[...state.disc]};
+  copyText(location.href.split('#')[0]+'#f='+encodeURIComponent(JSON.stringify(pick)),'Ссылка на подбор скопирована');
+}
+
+/* ---------- окно сеанса ---------- */
+const FACTORS=[['hour','Время сеанса',34],['weekday','День недели',20],['release','Давность премьеры',18],['format','Формат',12],['hall','Вместимость зала',9],['price','Цена',7]];
 function openSession(s){
   const c=CIN.get(s.cinemaId),f=FILM.get(s.filmId);
   if(!c||!f)return;
   state.selected=s.cinemaId;
-  document.getElementById('s-poster').innerHTML=posterHtml(f);
-  document.getElementById('s-title').textContent=f.title;
-  document.getElementById('s-meta').textContent=[f.age!=null?f.age+'+':null,f.duration?f.duration+' мин':null,(f.genres||[]).join(', ')||null].filter(Boolean).join(' · ');
+  $('s-poster').innerHTML=posterHtml(f);
+  $('s-title').textContent=f.title;
+  $('s-meta').textContent=[f.age!=null?f.age+'+':null,f.duration?f.duration+' мин':null,(f.genres||[]).join(', ')||null].filter(Boolean).join(' · ');
   const ch=CHAIN.get(s.chain);
-  document.getElementById('s-cinema').innerHTML=`<span class="dot" style="background:${ch?.color||'#888'}"></span>${esc(c.name)}`+
+  $('s-cinema').innerHTML=`<span class="dot" style="background:${ch?.color||'#888'}"></span><span data-cinlink="${c.id}" style="cursor:pointer">${esc(c.name)}</span>`+
     (c.metro?.length?`<span class="dim">· м. ${esc(c.metro[0].name)}</span>`:'');
-  document.getElementById('s-addr').textContent=c.address||'';
-  document.getElementById('s-time').textContent=s.time;
-  document.getElementById('s-date').textContent=fmtDate(s.date)+(state.soon?' · '+soonText(s.ts):'');
+  $('s-addr').textContent=c.address||'';
+  $('s-time').textContent=s.time;
+  $('s-date').textContent=fmtDate(s.date)+(state.soon?' · '+soonText(s.ts):'');
   const end=endTime(s);
-  document.getElementById('s-end').textContent=end?'закончится ≈ '+end:'';
+  $('s-end').textContent=end?'закончится ≈ '+end:'';
   const col=emptyColor(s.emptiness);
-  document.getElementById('s-occ').innerHTML=`<span style="color:${col};font-weight:600">${s.emptiness}% · ${emptyWord(s.emptiness)}</span>`+
+  $('s-occ').innerHTML=`<span style="color:${col};font-weight:600">${s.emptiness}% · ${emptyWord(s.emptiness)}</span>`+
     `<span>${s.hall?esc(s.hall)+(s.hallSeats?` · ${s.hallSeats} мест`:''):''}${s.format?' · '+esc(s.format):''}</span>`;
   const price=s.price?(state.couple?s.price*2:s.price):null;
-  document.getElementById('s-price').innerHTML=(price!=null?rub(price):'цена на сайте')+
+  $('s-price').innerHTML=(price!=null?rub(price):'цена на сайте')+
     `<small>${price!=null?(state.couple?`за двоих · ${rub(s.price)} билет`:'за билет'):'за билет'}</small>`;
-  document.getElementById('s-note').textContent=
-    'Пустота зала — оценка по открытым данным сеанса, а не факт продаж. Точные свободные места кинотеатр покажет на шаге оформления билета.';
-  const buy=document.getElementById('s-buy');
+  const cf=comfortTags(s);
+  $('s-comfort').innerHTML=cf.map(t=>`<span class="cf">${esc(t)}</span>`).join('');
+  $('s-comfort').style.display=cf.length?'':'none';
+  $('s-note').textContent='Пустота зала — оценка по открытым данным сеанса, а не факт продаж. Точные свободные места кинотеатр покажет на шаге оформления билета.';
+  const parts=s.parts;
+  $('s-factors').innerHTML=parts
+    ?`<summary>Из чего сложилась оценка ${s.emptiness}%</summary>`+FACTORS.map(([k,label,w])=>{
+        const v=parts[k]??0;
+        return `<div class="frow2"><span>${label}</span><span class="w">вес ${w}%</span><span class="b"><i style="width:${v}%;background:${emptyColor(v)}"></i></span><span class="v">${v}</span></div>`;
+      }).join('')+`<div class="note">Взвешенная сумма шести факторов и есть оценка. Каждый фактор — реальные открытые данные этого сеанса.</div>`
+    :'';
+  $('s-factors').style.display=parts?'':'none';
+  const buy=$('s-buy');
   buy.href=s.buyUrl;
   buy.textContent='Купить на сайте кинотеатра'+(price!=null?' · '+rub(price):'');
   const alts=filtered().filter(x=>x.id!==s.id).slice(0,5);
-  document.getElementById('s-alts').innerHTML=alts.length
+  $('s-alts').innerHTML=alts.length
     ?`<h3>Другие варианты под ваши условия</h3>`+alts.map(x=>{
       const xc=CIN.get(x.cinemaId),xf=FILM.get(x.filmId);
       const xp=x.price?(state.couple?x.price*2:x.price):null;
@@ -1186,52 +1754,58 @@ function openSession(s){
       </div>`;
     }).join('')
     :'';
-  document.querySelectorAll('#s-alts .alt').forEach(el=>el.onclick=()=>{
+  $('s-alts').querySelectorAll('.alt').forEach(el=>el.onclick=()=>{
     const x=SES.get(el.dataset.alt);if(x)openSession(x);
   });
-  const sf=document.getElementById('s-fav');
+  const sp=$('s-plan');
+  sp.textContent=plan.has(s.id)?'В плане ✓':'В план вечера';
+  sp.classList.toggle('on',plan.has(s.id));
+  sp.onclick=()=>{togglePlan(s.id);openSession(s);};
+  $('s-ics').onclick=()=>downloadIcs([s],'kino-'+s.id+'.ics');
+  const sf=$('s-fav');
   sf.textContent=favs.has(filmKey(f))?'В избранном ✓':'В избранное';
   sf.classList.toggle('on',favs.has(filmKey(f)));
   sf.onclick=()=>{toggleFav(filmKey(f));openSession(s);};
-  document.getElementById('s-share').onclick=()=>share('session',s.id);
-  document.getElementById('s-map').onclick=()=>{
+  $('s-share').onclick=()=>share('session',s.id);
+  $('s-map').onclick=()=>{
     closeSession();focusCinema(c);
-    if(matchMedia('(max-width:860px)').matches)setView('map');
+    if(matchMedia('(max-width:900px)').matches)setView('map');
   };
-  document.getElementById('s-all').onclick=()=>{closeSession();openFilm(f.id);};
-  document.getElementById('session').classList.add('open');
+  $('s-all').onclick=()=>{closeSession();openFilm(f.id);};
+  $('session').classList.add('open');
   render();
 }
-function closeSession(){document.getElementById('session').classList.remove('open');}
-document.getElementById('s-close').onclick=()=>{closeSession();state.selected=null;render();};
-document.getElementById('session').addEventListener('click',e=>{if(e.target.id==='session'){closeSession();state.selected=null;render();}});
+function closeSession(){$('session').classList.remove('open');}
+$('s-close').onclick=()=>{closeSession();state.selected=null;render();};
+$('session').addEventListener('click',e=>{if(e.target.id==='session'){closeSession();state.selected=null;render();}});
 
-/* ---------- фильм: все сеансы по кинотеатрам ---------- */
+/* ---------- окно фильма ---------- */
 function openFilm(id){
   const f=FILM.get(id)||DATA.films.find(x=>filmKey(x)===id);if(!f)return;
   const key=filmKey(f);
   const same=s=>{const x=FILM.get(s.filmId);return x&&filmKey(x)===key;};
-  document.getElementById('fl-poster').innerHTML=posterHtml(f);
-  document.getElementById('fl-title').textContent=f.title;
-  document.getElementById('fl-meta').textContent=[f.age!=null?f.age+'+':null,f.duration?f.duration+' мин':null,(f.genres||[]).join(', ')||null].filter(Boolean).join(' · ');
+  $('fl-poster').innerHTML=posterHtml(f);
+  $('fl-title').textContent=f.title;
+  $('fl-meta').textContent=[f.age!=null?f.age+'+':null,f.duration?f.duration+' мин':null,(f.genres||[]).join(', ')||null].filter(Boolean).join(' · ');
+  $('fl-credit').textContent=[f.director?'реж. '+f.director:null,f.year||null,f.sticker||null].filter(Boolean).join(' · ');
   const all=DATA.sessions.filter(same);
   const today=all.filter(s=>s.date===DATA.today);
   const emptyN=all.filter(s=>s.emptiness>=75).length;
   const prices=all.map(s=>s.price).filter(p=>p!=null);
   const min2=prices.length?Math.min(...prices)*2:null;
-  document.getElementById('fl-stats').innerHTML=
+  $('fl-stats').innerHTML=
     `<span><b>${all.length}</b> ${plural(all.length,'сеанс','сеанса','сеансов')} в расписании</span>`+
     `<span><b>${today.length}</b> сегодня</span>`+
     `<span><b>${emptyN}</b> почти пустых</span>`+
     (min2!=null?`<span>от <b>${rub(min2)}</b> за двоих</span>`:'')+
     (f.releaseDate?`<span>в прокате с ${fmtDate(f.releaseDate.slice(0,10))}</span>`:'')+
     (f.isPushkin?'<span style="color:var(--accent)">Пушкинская карта</span>':'');
-  const ff=document.getElementById('fl-fav');
+  const ff=$('fl-fav');
   ff.textContent=favs.has(key)?'В избранном ✓':'В избранное';
   ff.classList.toggle('on',favs.has(key));
   ff.onclick=()=>{toggleFav(key);openFilm(key);};
-  document.getElementById('fl-share').onclick=()=>share('film',f.id);
-  const site=document.getElementById('fl-site');
+  $('fl-share').onclick=()=>share('film',f.id);
+  const site=$('fl-site');
   if(f.url){site.href=f.url;site.hidden=false;}else site.hidden=true;
   let list=filtered().filter(same);
   let note='';
@@ -1245,7 +1819,7 @@ function openFilm(id){
     byCin.get(s.cinemaId).push(s);
   }
   const groups=[...byCin.entries()].sort((a,b)=>CIN.get(a[0]).name.localeCompare(CIN.get(b[0]).name,'ru'));
-  document.getElementById('fl-body').innerHTML=
+  $('fl-body').innerHTML=
     (note?`<div class="note" style="margin:8px 0">${note}</div>`:'')+
     (groups.length?groups.map(([cid,arr])=>{
       const c=CIN.get(cid),ch=CHAIN.get(c.chain);
@@ -1260,58 +1834,66 @@ function openFilm(id){
         ${arr.map(s=>{
           const p=s.price?(state.couple?s.price*2:s.price):null;
           const end=endTime(s);
+          const cf=comfortTags(s);
           return `<div class="fses" data-ses="${s.id}" style="cursor:pointer">
             <span class="t">${esc(s.time)}</span>
-            <span class="i">${fmtDate(s.date)}${s.hall?' · '+esc(s.hall):''}${s.format?' · '+esc(s.format):''}${end?' · до '+end:''}</span>
+            <span class="i">${fmtDate(s.date)}${s.hall?' · '+esc(s.hall):''}${s.format?' · '+esc(s.format):''}${end?' · до '+end:''}${cf.length?' · '+cf.join(', '):''}</span>
             <span class="o" style="color:${emptyColor(s.emptiness)}">${s.emptiness}%</span>
             <span class="p">${p!=null?rub(p):'на сайте'}</span>
+            <button class="planbtn${plan.has(s.id)?' on':''}" data-plan="${s.id}" aria-label="В план вечера">${CALPLUS}</button>
             <a class="buy" href="${esc(s.buyUrl)}" target="_blank" rel="noopener">Билеты</a>
           </div>`;
         }).join('')}
       </div>`;
     }).join(''):`<div class="empty-state">Сеансов этого фильма в расписании нет.</div>`);
-  document.querySelectorAll('#fl-body [data-cinlink]').forEach(el=>el.onclick=()=>{
-    document.getElementById('film').classList.remove('open');openCinema(el.dataset.cinlink);
+  $('fl-body').querySelectorAll('[data-cinlink]').forEach(el=>el.onclick=()=>{
+    $('film').classList.remove('open');openCinema(el.dataset.cinlink);
   });
-  document.querySelectorAll('#fl-body .fses').forEach(el=>el.addEventListener('click',e=>{
+  $('fl-body').querySelectorAll('.fses').forEach(el=>el.addEventListener('click',e=>{
+    const pb=e.target.closest('.planbtn');
+    if(pb){togglePlan(pb.dataset.plan);openFilm(key);return;}
     if(e.target.closest('a'))return;
     const s=SES.get(el.dataset.ses);
-    if(s){document.getElementById('film').classList.remove('open');openSession(s);}
+    if(s){$('film').classList.remove('open');openSession(s);}
   }));
-  document.getElementById('film').classList.add('open');
+  $('film').classList.add('open');
 }
-document.getElementById('fl-close').onclick=()=>document.getElementById('film').classList.remove('open');
-document.getElementById('film').addEventListener('click',e=>{if(e.target.id==='film')e.currentTarget.classList.remove('open');});
+$('fl-close').onclick=()=>$('film').classList.remove('open');
+$('film').addEventListener('click',e=>{if(e.target.id==='film')e.currentTarget.classList.remove('open');});
 
-/* ---------- поделиться ссылкой ---------- */
-function share(kind,id){
-  const url=location.href.split('#')[0]+'#'+kind+'='+id;
-  const done=()=>toast('Ссылка скопирована — отправьте её второму человеку');
-  if(navigator.clipboard?.writeText){navigator.clipboard.writeText(url).then(done,()=>toast(url));}
-  else toast(url);
-}
-
-/* ---------- карточка кинотеатра ---------- */
+/* ---------- окно кинотеатра ---------- */
 function openCinema(id){
   state.selected=id;
   const c=CIN.get(id);if(!c)return;
-  document.getElementById('d-name').textContent=c.name;
-  document.getElementById('d-addr').textContent=c.address||'';
+  $('d-name').textContent=c.name;
+  $('d-addr').textContent=c.address||'';
   const list=filtered().filter(s=>s.cinemaId===id);
   const all=DATA.sessions.filter(s=>s.cinemaId===id);
   const prices=all.map(s=>s.price).filter(p=>p!=null);
   const min2=prices.length?Math.min(...prices)*2:null;
   const disc=[['pushkin','Пушкинская карта'],['school','Школьникам'],['student','Студентам'],['child','Детский билет'],['pensioner','Пенсионерам']];
   const ch=CHAIN.get(c.chain);
-  document.getElementById('d-body').innerHTML=`
+  const cf=[...new Set(all.flatMap(s=>s.comfort||[]))].map(k=>COMFORT[k]).filter(Boolean);
+  const byFilm=new Map();
+  const src=list.length?list:all.filter(s=>DATA.dates.includes(s.date));
+  for(const s of src){
+    const f=FILM.get(s.filmId);if(!f)continue;
+    const k=filmKey(f);
+    if(!byFilm.has(k))byFilm.set(k,{f,arr:[]});
+    byFilm.get(k).arr.push(s);
+  }
+  const groups=[...byFilm.values()].sort((a,b)=>b.arr.length-a.arr.length);
+  $('d-body').innerHTML=`
     <div class="kv">
       <div class="k">Сеть</div><div>${esc(ch?.name||c.chain)}</div>
       ${c.metro?.length?`<div class="k">Метро</div><div>${c.metro.map(m=>esc(m.name)).join(', ')}</div>`:''}
       ${c.phone?`<div class="k">Телефон</div><div>${esc(c.phone)}</div>`:''}
       <div class="k">Сеансов</div><div>${all.length} всего · ${list.length} под условия</div>
       ${min2!=null?`<div class="k">Цены</div><div>от ${rub(min2)} за двоих</div>`:''}
+      ${c.formats?.length?`<div class="k">Форматы</div><div>${c.formats.map(esc).join(', ')}</div>`:''}
       ${c.workingHours?.length?`<div class="k">Часы</div><div>${c.workingHours.map(esc).join(' · ')}</div>`:''}
     </div>
+    ${cf.length?`<div class="s-comfort" style="padding:0 0 12px">${cf.map(t=>`<span class="cf">${esc(t)}</span>`).join('')}</div>`:''}
     ${c.halls?.length?`<div class="halls">${c.halls.map(h=>`<span class="hall">${esc(h.name)}${h.seats?` — ${h.seats} мест`:''}</span>`).join('')}</div>`:''}
     <div class="disc">${disc.map(([k,l])=>`<span class="d${c.discounts?.[k]?' yes':''}">${c.discounts?.[k]?'✓':'—'} ${l}</span>`).join('')}</div>
     ${c.advantages?.length?`<div class="tags" style="margin-bottom:14px">${c.advantages.map(a=>`<span>${esc(a)}</span>`).join('')}</div>`:''}
@@ -1319,67 +1901,136 @@ function openCinema(id){
       <a class="buy" style="text-align:center;padding:10px" href="${esc(c.url)}" target="_blank" rel="noopener">Расписание на сайте</a>
       <button class="quiet" id="d-map">Показать на карте</button>
     </div>
-    ${list.length?`<div style="font-size:12.5px;color:var(--ink3);margin-bottom:6px">Подходящие сеансы</div>`+
-      list.slice(0,40).map(s=>{const f=FILM.get(s.filmId);const col=emptyColor(s.emptiness);
-        return `<div style="display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)">
-          <div style="font-weight:700;font-size:16px;min-width:52px;font-variant-numeric:tabular-nums">${esc(s.time)}</div>
-          <div style="flex:1;min-width:0"><div style="font-size:13.5px">${esc(f?.title||'')}</div>
-          <div style="font-size:11.5px;color:var(--ink3)">${fmtDate(s.date)}${s.hall?' · '+esc(s.hall):''}${s.price?' · '+rub(state.couple?s.price*2:s.price):''}</div></div>
-          <div style="color:${col};font-weight:700;font-size:12.5px">${s.emptiness}%</div>
-          <a class="buy" href="${esc(s.buyUrl)}" target="_blank" rel="noopener">Билеты</a>
-        </div>`;}).join('')
-      :`<div class="note">Под текущие условия сеансов нет. Откройте расписание на сайте кинотеатра.</div>`}
+    ${list.length?'':`<div class="note" style="margin-bottom:8px">Под текущие условия сеансов нет — показываем всё расписание кинотеатра.</div>`}
+    ${groups.length?groups.map(({f,arr})=>{
+      arr.sort((a,b)=>a.ts-b.ts);
+      return `<div class="fcin">
+        <div class="fcin-h"><span data-filmlink="${esc(filmKey(f))}" style="cursor:pointer">${esc(f.title)}</span>
+          <span class="dim">${[f.age!=null?f.age+'+':null,f.duration?f.duration+' мин':null].filter(Boolean).join(' · ')}</span></div>
+        ${arr.slice(0,24).map(s=>{
+          const p=s.price?(state.couple?s.price*2:s.price):null;
+          const end=endTime(s);
+          return `<div class="fses" data-ses="${s.id}" style="cursor:pointer">
+            <span class="t">${esc(s.time)}</span>
+            <span class="i">${fmtDate(s.date)}${s.hall?' · '+esc(s.hall):''}${s.format?' · '+esc(s.format):''}${end?' · до '+end:''}</span>
+            <span class="o" style="color:${emptyColor(s.emptiness)}">${s.emptiness}%</span>
+            <span class="p">${p!=null?rub(p):'на сайте'}</span>
+            <button class="planbtn${plan.has(s.id)?' on':''}" data-plan="${s.id}" aria-label="В план вечера">${CALPLUS}</button>
+            <a class="buy" href="${esc(s.buyUrl)}" target="_blank" rel="noopener">Билеты</a>
+          </div>`;
+        }).join('')}
+      </div>`;
+    }).join(''):`<div class="empty-state">Сеансов в расписании нет.</div>`}
     ${ch?.note?`<div class="note" style="margin-top:12px">${esc(ch.note)}</div>`:''}`;
-  document.getElementById('detail').classList.add('open');
-  document.getElementById('d-map').onclick=()=>{
-    focusCinema(c);document.getElementById('detail').classList.remove('open');
-    if(matchMedia('(max-width:860px)').matches)setView('map');
+  $('detail').classList.add('open');
+  $('d-map').onclick=()=>{
+    focusCinema(c);$('detail').classList.remove('open');
+    if(matchMedia('(max-width:900px)').matches)setView('map');
   };
+  $('d-body').querySelectorAll('[data-filmlink]').forEach(el=>el.onclick=()=>{
+    $('detail').classList.remove('open');openFilm(el.dataset.filmlink);
+  });
+  $('d-body').querySelectorAll('.fses').forEach(el=>el.addEventListener('click',e=>{
+    const pb=e.target.closest('.planbtn');
+    if(pb){togglePlan(pb.dataset.plan);openCinema(id);return;}
+    if(e.target.closest('a'))return;
+    const s=SES.get(el.dataset.ses);
+    if(s){$('detail').classList.remove('open');openSession(s);}
+  }));
   render();
 }
-function focusCinema(c){
-  if(c.lat==null)return;
-  map.setView([c.lat,c.lng],15);
+function focusCinema(c){if(c.lat!=null)map.setView([c.lat,c.lng],15);}
+$('d-close').onclick=()=>{$('detail').classList.remove('open');state.selected=null;render();};
+$('detail').addEventListener('click',e=>{if(e.target.id==='detail'){e.currentTarget.classList.remove('open');state.selected=null;render();}});
+
+/* ---------- избранное / план: общие действия ---------- */
+function toggleFav(id){
+  favs.has(id)?favs.delete(id):favs.add(id);
+  saveFavs();render();
+  toast(favs.has(id)?'Фильм сохранён в избранное':'Фильм убран из избранного');
 }
-document.getElementById('d-close').onclick=()=>{document.getElementById('detail').classList.remove('open');state.selected=null;render();};
-document.getElementById('detail').addEventListener('click',e=>{if(e.target.id==='detail'){e.currentTarget.classList.remove('open');state.selected=null;render();}});
-document.getElementById('btn-about').onclick=()=>{
-  document.getElementById('a-src').innerHTML=DATA.sources.map(s=>
+
+/* ---------- справка и клавиши ---------- */
+function srcHtml(){
+  return DATA.sources.map(s=>
     `<div style="display:flex;align-items:center;gap:7px;padding:3px 0">
       <span style="width:8px;height:8px;border-radius:50%;background:${s.status==='ok'?'var(--good)':s.status==='partial'||s.status==='stale'?'var(--mid)':'var(--bad)'}"></span>
       <span style="flex:1">${esc(s.name)}</span>
       <span style="color:var(--ink3);font-size:11.5px">${s.status==='ok'?s.sessions+' сеансов':s.status==='stale'?s.sessions+' сеансов (кэш)':s.status==='partial'?s.cinemas+' кинотеатров':'нет данных'}</span>
     </div>`).join('');
-  document.getElementById('about').classList.add('open');
-};
-document.getElementById('a-close').onclick=()=>document.getElementById('about').classList.remove('open');
-document.getElementById('about').addEventListener('click',e=>{if(e.target.id==='about')e.currentTarget.classList.remove('open');});
-document.addEventListener('keydown',e=>{
-  if(e.key!=='Escape')return;
-  for(const id of ['session','film','detail','about']){
-    const m=document.getElementById(id);
-    if(m.classList.contains('open')){m.classList.remove('open');if(id==='session'){state.selected=null;render();}return;}
-  }
-  document.body.classList.remove('filters-open');
-});
-
-/* ---------- вид: сеансы / фильмы / карта ---------- */
-function setView(v){
-  state.view=v;
-  document.body.classList.toggle('map-view',v==='map');
-  document.body.classList.toggle('films-view',v==='films');
-  document.getElementById('view-list').classList.toggle('on',v==='list');
-  document.getElementById('view-films').classList.toggle('on',v==='films');
-  document.getElementById('view-map').classList.toggle('on',v==='map');
-  if(v==='map')setTimeout(()=>map.invalidateSize(),60);
 }
-document.getElementById('view-list').onclick=()=>{setView('list');render();};
-document.getElementById('view-films').onclick=()=>{setView('films');render();};
-document.getElementById('view-map').onclick=()=>{setView('map');render();};
+function openAbout(){
+  $('a-src').innerHTML=srcHtml();
+  $('about').classList.add('open');
+}
+$('btn-about').onclick=openAbout;
+$('rail-about').onclick=openAbout;
+$('menu-about').onclick=()=>{document.body.classList.remove('menu-open');openAbout();};
+$('a-close').onclick=()=>$('about').classList.remove('open');
+$('about').addEventListener('click',e=>{if(e.target.id==='about')e.currentTarget.classList.remove('open');});
+function openKeys(){$('keys').classList.add('open');}
+$('rail-keys').onclick=openKeys;
+$('menu-keys').onclick=()=>{document.body.classList.remove('menu-open');openKeys();};
+$('k-close').onclick=()=>$('keys').classList.remove('open');
+$('keys').addEventListener('click',e=>{if(e.target.id==='keys')e.currentTarget.classList.remove('open');});
+$('menu-share').onclick=()=>{document.body.classList.remove('menu-open');shareFilters();};
 
-/* ---------- фильтры UI ---------- */
+/* ---------- поиск с подсказками ---------- */
+const sg=$('suggest');
+let sgItems=[],sgCur=-1;
+function buildSuggest(q){
+  if(!q){sg.classList.remove('open');sgItems=[];return;}
+  const films=DATA.films.filter(f=>f.title.toLowerCase().includes(q));
+  const seen=new Set();const fu=films.filter(f=>{const k=filmKey(f);if(seen.has(k))return false;seen.add(k);return true;}).slice(0,5);
+  const cins=DATA.cinemas.filter(c=>(c.name+' '+(c.address||'')).toLowerCase().includes(q)).slice(0,4);
+  const metros=[...new Set(DATA.cinemas.flatMap(c=>(c.metro||[]).map(m=>m.name)))].filter(m=>m.toLowerCase().includes(q)).slice(0,4);
+  sgItems=[
+    ...fu.map(f=>({kind:'film',id:f.id,label:f.title,sub:[f.age!=null?f.age+'+':null,f.duration?f.duration+' мин':null].filter(Boolean).join(' · '),poster:f})),
+    ...cins.map(c=>({kind:'cinema',id:c.id,label:c.name,sub:(c.metro||[]).map(m=>'м. '+m.name).join(', ')||c.address})),
+    ...metros.map(m=>({kind:'metro',id:m,label:'м. '+m,sub:'кинотеатры у метро'}))
+  ];
+  sgCur=-1;
+  if(!sgItems.length){sg.classList.remove('open');return;}
+  let html='',last='';
+  const head={film:'Фильмы',cinema:'Кинотеатры',metro:'Метро'};
+  sgItems.forEach((it,i)=>{
+    if(it.kind!==last){html+=`<div class="sg-h">${head[it.kind]}</div>`;last=it.kind;}
+    html+=`<button class="sg" data-i="${i}" role="option">${it.poster?posterHtml(it.poster):''}<span class="t">${esc(it.label)}<small>${esc(it.sub||'')}</small></span></button>`;
+  });
+  sg.innerHTML=html;
+  sg.classList.add('open');
+  sg.querySelectorAll('.sg').forEach(b=>b.onclick=()=>pickSuggest(+b.dataset.i));
+}
+function pickSuggest(i){
+  const it=sgItems[i];if(!it)return;
+  sg.classList.remove('open');
+  if(it.kind==='film'){$('q').value='';state.q='';openFilm(it.id);}
+  if(it.kind==='cinema'){$('q').value='';state.q='';openCinema(it.id);}
+  if(it.kind==='metro'){$('q').value='';state.q='';state.metro=it.id;setView('cinemas');}
+  render();
+}
+$('q').addEventListener('input',e=>{
+  const v=e.target.value.trim().toLowerCase();
+  state.q=v;buildSuggest(v);render();
+});
+$('q').addEventListener('keydown',e=>{
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+    if(!sgItems.length)return;
+    e.preventDefault();
+    sgCur=(sgCur+(e.key==='ArrowDown'?1:-1)+sgItems.length)%sgItems.length;
+    sg.querySelectorAll('.sg').forEach((b,i)=>b.classList.toggle('cur',i===sgCur));
+    sg.querySelectorAll('.sg')[sgCur]?.scrollIntoView({block:'nearest'});
+  }
+  if(e.key==='Enter'){
+    if(sgCur>=0){pickSuggest(sgCur);}else{sg.classList.remove('open');}
+  }
+  if(e.key==='Escape'){sg.classList.remove('open');}
+});
+document.addEventListener('click',e=>{if(!e.target.closest('.search'))sg.classList.remove('open');});
+
+/* ---------- фильтры: построение и синхронизация ---------- */
 function buildFilters(){
-  const dates=document.getElementById('f-dates');
+  const dates=$('f-dates');
   dates.innerHTML=DATA.dates.map((d,i)=>{
     const dt=new Date(d+'T12:00:00');
     const label=i===0?'Сегодня':i===1?'Завтра':`${dt.getDate()} ${MON[dt.getMonth()]}`;
@@ -1391,7 +2042,7 @@ function buildFilters(){
     state.soon=false;syncSoon();buildFilters();render();
   });
 
-  const chains=document.getElementById('f-chains');
+  const chains=$('f-chains');
   chains.innerHTML=DATA.sources.map(s=>`
     <label class="check"><input type="checkbox" data-chain="${s.chain}" ${state.chains.has(s.chain)?'checked':''}>
       <span class="dot" style="background:${s.color}"></span>${esc(s.name)}
@@ -1402,24 +2053,59 @@ function buildFilters(){
   });
 
   const genres=[...new Set(DATA.films.flatMap(f=>f.genres||[]))].sort((a,b)=>a.localeCompare(b,'ru'));
-  const gsel=document.getElementById('f-genre');
-  gsel.innerHTML=`<option value="">Любой жанр</option>`+genres.map(g=>`<option${state.genre===g?' selected':''}>${esc(g)}</option>`).join('');
+  $('f-genre').innerHTML=`<option value="">Любой жанр</option>`+genres.map(g=>`<option${state.genre===g?' selected':''}>${esc(g)}</option>`).join('');
 
-  const src=document.getElementById('f-sources');
-  src.innerHTML=DATA.sources.map(s=>`
-    <div style="display:flex;align-items:center;gap:7px;padding:4px 0">
-      <span class="dot" style="width:8px;height:8px;border-radius:50%;background:${s.status==='ok'?'var(--good)':s.status==='partial'||s.status==='stale'?'var(--mid)':'var(--bad)'}"></span>
-      <span style="flex:1">${esc(s.name)}</span>
-      <span style="color:var(--ink3);font-size:11.5px">${s.status==='ok'?s.sessions+' сеансов':s.status==='stale'?s.sessions+' сеансов (кэш)':s.status==='partial'?s.cinemas+' кинотеатров':'нет данных'}</span>
-    </div>`).join('')+
-    `<div class="note">Зелёный — свежее расписание, жёлтый — только кинотеатры и льготы или данные прошлого сбора, красный — источник недоступен.</div>`;
+  $('f-comfort').innerHTML=Object.entries(COMFORT).map(([k,l])=>
+    `<button class="chip${state.comfort.has(k)?' on':''}" data-comfort="${k}">${l}</button>`).join('');
+  $('f-comfort').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{
+    const k=b.dataset.comfort;
+    state.comfort.has(k)?state.comfort.delete(k):state.comfort.add(k);
+    buildFilters();render();
+  });
 
-  document.getElementById('src-line').innerHTML=DATA.sources.map(s=>
+  const src=srcHtml()+`<div class="note">Зелёный — свежее расписание, жёлтый — только кинотеатры и льготы или данные прошлого сбора, красный — источник недоступен.</div>`;
+  $('f-sources').innerHTML=src;
+  $('m-sources').innerHTML=src;
+  $('src-line').innerHTML=DATA.sources.map(s=>
     `<span class="src${s.status==='failed'?' bad':''}"><span class="dot" style="background:${s.color}"></span>${esc(s.name)}: ${
       s.status==='ok'?s.sessions+' сеансов':s.status==='stale'?s.sessions+' сеансов (кэш)':s.status==='partial'?'кинотеатры':'недоступно'}</span>`).join('');
+  renderPresets();
 }
+function renderPresets(){
+  $('preset-list').innerHTML=presets.length?presets.map((p,i)=>
+    `<div class="preset-row"><button class="nm" data-preset="${i}">${esc(p.name)}</button><button class="del" data-presetdel="${i}">убрать</button></div>`).join('')
+    :`<div class="note" style="margin:0">Сохранённых подборов пока нет.</div>`;
+  $('preset-list').querySelectorAll('[data-preset]').forEach(b=>b.onclick=()=>{
+    applyPreset(presets[+b.dataset.preset]);document.body.classList.remove('menu-open');
+  });
+  $('preset-list').querySelectorAll('[data-presetdel]').forEach(b=>b.onclick=()=>{
+    presets.splice(+b.dataset.presetdel,1);savePresets();renderPresets();
+  });
+}
+function snapshotFilters(){
+  return {empty:state.empty,date:state.date,dateMode:state.dateMode,soon:state.soon,from:state.from,to:state.to,
+    price:state.price,couple:state.couple,genre:state.genre,sort:state.sort,metro:state.metro,
+    comfort:[...state.comfort],disc:[...state.disc],chains:[...state.chains],col:state.col};
+}
+function applyPreset(p){
+  if(!p)return;
+  const d=p.data||p;
+  Object.assign(state,{empty:d.empty??60,date:d.date??DATA.today,dateMode:d.dateMode??'single',soon:!!d.soon,
+    from:d.from??'09:00',to:d.to??'23:59',price:d.price??1500,couple:d.couple!==false,genre:d.genre??'',
+    sort:d.sort??'emptiness',metro:d.metro??'',col:d.col??null});
+  state.comfort=new Set(d.comfort||[]);state.disc=new Set(d.disc||[]);
+  state.chains=new Set(d.chains?.length?d.chains:DATA.sources.filter(s=>s.status!=='failed').map(s=>s.chain));
+  syncControls();buildFilters();render();
+  toast('Подбор «'+(p.name||'без названия')+'» применён');
+}
+$('preset-save').onclick=()=>{
+  const name=($('preset-name').value||'').trim()||'Подбор '+(presets.length+1);
+  presets.push({name,data:snapshotFilters()});
+  savePresets();$('preset-name').value='';renderPresets();
+  toast('Подбор сохранён в этом браузере');
+};
 function syncSoon(){
-  const b=document.getElementById('btn-soon');
+  const b=$('btn-soon');
   b.classList.toggle('on',state.soon);
   b.setAttribute('aria-pressed',String(state.soon));
   b.textContent=state.soon?'Ближайшие сеансы · вкл':'Ближайшие сеансы';
@@ -1430,8 +2116,18 @@ function syncParts(){
   });
 }
 function syncSort(){
-  document.getElementById('f-sort').value=state.sort;
-  document.getElementById('sort-top').value=state.sort;
+  $('f-sort').value=state.sort;
+  $('sort-top').value=state.sort;
+}
+function syncControls(){
+  $('f-empty').value=state.empty;$('v-empty').textContent=state.empty+'%';
+  $('f-price').value=state.price;$('v-price').textContent=state.price.toLocaleString('ru-RU')+' ₽';
+  $('f-from').value=state.from;$('f-to').value=state.to;
+  $('f-couple').checked=state.couple;$('price-mode').textContent=state.couple?'за двоих':'за билет';
+  $('f-genre').value=state.genre;
+  $('f-film').value=state.film;$('f-place').value=state.place;$('q').value=state.q;
+  document.querySelectorAll('#f-disc input').forEach(i=>i.checked=state.disc.has(i.dataset.disc));
+  syncSort();syncSoon();
 }
 function activeCount(){
   let n=0;
@@ -1441,133 +2137,143 @@ function activeCount(){
   if(state.from!=='09:00'||state.to!=='23:59')n++;
   if(state.price!==1500||!state.couple)n++;
   if(state.genre)n++;
-  n+=state.disc.size;
+  if(state.metro)n++;
+  n+=state.disc.size+state.comfort.size;
   if(state.chains.size!==DATA.sources.filter(s=>s.status!=='failed').length)n++;
   if(state.film)n++;
   if(state.place)n++;
   if(state.q)n++;
   return n;
 }
-document.getElementById('btn-soon').onclick=()=>{state.soon=!state.soon;syncSoon();render();};
-document.getElementById('f-empty').oninput=e=>{state.empty=+e.target.value;document.getElementById('v-empty').textContent=state.empty+'%';render();};
-document.getElementById('f-price').oninput=e=>{
+$('btn-soon').onclick=()=>{state.soon=!state.soon;syncSoon();render();};
+$('f-empty').oninput=e=>{state.empty=+e.target.value;$('v-empty').textContent=state.empty+'%';render();};
+$('f-price').oninput=e=>{
   state.price=+e.target.value;
-  document.getElementById('v-price').textContent=state.price.toLocaleString('ru-RU')+' ₽';render();
+  $('v-price').textContent=state.price.toLocaleString('ru-RU')+' ₽';render();
 };
-document.getElementById('f-couple').onchange=e=>{
+$('f-couple').onchange=e=>{
   state.couple=e.target.checked;
-  document.getElementById('price-mode').textContent=state.couple?'за двоих':'за билет';render();
+  $('price-mode').textContent=state.couple?'за двоих':'за билет';render();
 };
-document.getElementById('f-from').onchange=e=>{state.from=e.target.value;state.soon=false;syncSoon();render();};
-document.getElementById('f-to').onchange=e=>{state.to=e.target.value;state.soon=false;syncSoon();render();};
+$('f-from').onchange=e=>{state.from=e.target.value;state.soon=false;syncSoon();render();};
+$('f-to').onchange=e=>{state.to=e.target.value;state.soon=false;syncSoon();render();};
 document.querySelectorAll('#f-parts .chip').forEach(b=>b.onclick=()=>{
   state.from=b.dataset.from;state.to=b.dataset.to;state.soon=false;syncSoon();
-  document.getElementById('f-from').value=state.from;document.getElementById('f-to').value=state.to;
+  $('f-from').value=state.from;$('f-to').value=state.to;
   render();
 });
 document.querySelectorAll('#f-disc input').forEach(i=>i.onchange=()=>{
   i.checked?state.disc.add(i.dataset.disc):state.disc.delete(i.dataset.disc);render();
 });
-document.getElementById('f-film').oninput=e=>{state.film=e.target.value.trim().toLowerCase();render();};
-document.getElementById('f-place').oninput=e=>{state.place=e.target.value.trim().toLowerCase();render();};
-document.getElementById('q').oninput=e=>{state.q=e.target.value.trim().toLowerCase();render();};
-document.getElementById('f-sort').onchange=e=>{state.sort=e.target.value;syncSort();render();};
-document.getElementById('sort-top').onchange=e=>{state.sort=e.target.value;syncSort();render();};
-document.getElementById('f-genre').onchange=e=>{state.genre=e.target.value;render();};
-document.getElementById('btn-geo').onclick=()=>{
-  if(!navigator.geolocation){alert('Геолокация недоступна в этом браузере');return;}
-  navigator.geolocation.getCurrentPosition(p=>{
-    state.geo={lat:p.coords.latitude,lng:p.coords.longitude};
-    state.sort='distance';syncSort();
-    document.getElementById('btn-geo').textContent='Геопозиция учтена';render();
-  },()=>{alert('Не удалось определить местоположение');});
-};
-/* одна кнопка: вечерние условия + сразу лучший сеанс с ссылкой на покупку */
-document.getElementById('btn-date').onclick=()=>{
+$('f-film').oninput=e=>{state.film=e.target.value.trim().toLowerCase();render();};
+$('f-place').oninput=e=>{state.place=e.target.value.trim().toLowerCase();render();};
+$('f-sort').onchange=e=>{state.sort=e.target.value;syncSort();render();};
+$('sort-top').onchange=e=>{state.sort=e.target.value;syncSort();render();};
+$('f-genre').onchange=e=>{state.genre=e.target.value;render();};
+$('btn-geo').onclick=()=>requestGeo(()=>{
+  state.sort='distance';syncSort();
+  $('btn-geo').textContent='Геопозиция учтена';$('btn-geo').classList.add('on');render();
+});
+/* одна кнопка: вечерние условия + сразу лучший сеанс со ссылкой на покупку */
+function pickEvening(){
   state.from='19:00';state.to='23:30';state.soon=false;state.sort='emptiness';
   state.price=2000;state.couple=true;state.dateMode='single';state.date=DATA.today;
   state.col=null;
-  // вечерние залы полнее дневных: берём самый высокий порог пустоты, при котором есть варианты
   let chosen=20;
   for(let t=90;t>=20;t-=5){
     state.empty=t;
     if(filtered().length>=3){chosen=t;break;}
   }
   state.empty=chosen;
-  document.getElementById('f-empty').value=chosen;document.getElementById('v-empty').textContent=chosen+'%';
-  document.getElementById('f-price').value=2000;document.getElementById('v-price').textContent='2 000 ₽';
-  document.getElementById('f-from').value='19:00';document.getElementById('f-to').value='23:30';
-  syncSort();document.getElementById('f-couple').checked=true;
-  document.getElementById('price-mode').textContent='за двоих';
-  syncSoon();buildFilters();render();
+  syncControls();buildFilters();render();
   const best=filtered()[0];
   if(best)openSession(best);
   else toast('Сегодня вечером под эти условия сеансов нет — ослабьте настройки');
-};
+}
+$('btn-date').onclick=pickEvening;
 function resetFilters(){
   Object.assign(state,{empty:60,date:DATA.today,soon:false,from:'09:00',to:'23:59',price:1500,couple:true,
-    film:'',place:'',q:'',genre:'',sort:'emptiness',selected:null,dateMode:'single',col:null});
-  state.disc.clear();
+    film:'',place:'',q:'',genre:'',sort:'emptiness',selected:null,dateMode:'single',col:null,metro:'',limit:60});
+  state.disc.clear();state.comfort.clear();
   state.chains=new Set(DATA.sources.filter(s=>s.status!=='failed').map(s=>s.chain));
-  document.getElementById('f-empty').value=60;document.getElementById('v-empty').textContent='60%';
-  document.getElementById('f-price').value=1500;document.getElementById('v-price').textContent='1 500 ₽';
-  document.getElementById('f-from').value='09:00';document.getElementById('f-to').value='23:59';
-  document.getElementById('f-film').value='';document.getElementById('f-place').value='';
-  document.getElementById('q').value='';
-  document.getElementById('f-genre').value='';
-  syncSort();document.getElementById('f-couple').checked=true;
-  document.getElementById('price-mode').textContent='за двоих';
-  document.querySelectorAll('#f-disc input').forEach(i=>i.checked=false);
+  syncControls();
   closeSession();
-  document.getElementById('film').classList.remove('open');
-  syncSoon();buildFilters();render();
+  $('film').classList.remove('open');
+  buildFilters();render();
 }
-document.getElementById('btn-reset').onclick=resetFilters;
-document.getElementById('btn-reset2').onclick=resetFilters;
-document.getElementById('qp-empty').onclick=()=>{
-  state.empty=85;document.getElementById('f-empty').value=85;document.getElementById('v-empty').textContent='85%';render();
-};
-document.getElementById('qp-evening').onclick=()=>{
+$('btn-reset').onclick=resetFilters;
+$('btn-reset2').onclick=resetFilters;
+$('qp-empty').onclick=()=>{state.empty=85;syncControls();render();};
+$('qp-evening').onclick=()=>{
   state.from='19:00';state.to='23:00';state.soon=false;state.dateMode='single';state.date=DATA.today;
-  document.getElementById('f-from').value='19:00';document.getElementById('f-to').value='23:00';
-  syncSoon();buildFilters();render();
+  syncControls();buildFilters();render();
 };
-document.getElementById('qp-cheap').onclick=()=>{
-  state.price=1000;state.couple=true;
-  document.getElementById('f-price').value=1000;document.getElementById('v-price').textContent='1 000 ₽';
-  document.getElementById('f-couple').checked=true;document.getElementById('price-mode').textContent='за двоих';render();
-};
-document.getElementById('btn-filters').onclick=()=>document.body.classList.toggle('filters-open');
-document.getElementById('sheet-close').onclick=()=>document.body.classList.remove('filters-open');
-document.getElementById('scrim').onclick=()=>document.body.classList.remove('filters-open');
+$('qp-cheap').onclick=()=>{state.price=1000;state.couple=true;syncControls();render();};
+$('qp-comfort').onclick=()=>{state.comfort=new Set(['recliner','privacy']);buildFilters();render();};
+$('btn-filters').onclick=()=>document.body.classList.toggle('filters-open');
+$('sheet-close').onclick=()=>document.body.classList.remove('filters-open');
+$('scrim').onclick=()=>document.body.classList.remove('filters-open','menu-open');
 
-/* ---------- запуск ---------- */
+/* ---------- клавиатура ---------- */
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape'){
+    for(const id of ['session','film','detail','about','keys']){
+      const m=$(id);
+      if(m.classList.contains('open')){m.classList.remove('open');if(id==='session'){state.selected=null;render();}return;}
+    }
+    document.body.classList.remove('filters-open','menu-open');
+    sg.classList.remove('open');
+    return;
+  }
+  const tag=(e.target.tagName||'').toLowerCase();
+  if(tag==='input'||tag==='select'||tag==='textarea')return;
+  if(e.key==='/'){e.preventDefault();$('q').focus();return;}
+  if(e.key==='t'){applyTheme(isDark()?'light':'dark');return;}
+  if(e.key==='f'){document.body.classList.toggle('filters-open');return;}
+  if(e.key==='m'){document.body.classList.toggle('menu-open');return;}
+  if(e.key==='p'){pickEvening();return;}
+  const n=+e.key;
+  if(n>=1&&n<=NAV.length){setView(NAV[n-1].id);render();}
+});
+
+/* ---------- общий рендер ---------- */
 function render(){
   const list=filtered();
   renderMap(list);
-  if(state.view==='films')renderFilms(list);else renderList(list);
+  if(state.view==='home')renderHome();
+  else if(state.view==='sessions')renderList(list);
+  else if(state.view==='films')renderFilms(list);
+  else if(state.view==='cinemas')renderCinemas(list);
+  else if(state.view==='favs')renderFavs();
+  else if(state.view==='plan')renderPlan();
+  else{$('list-title').textContent='Карта';$('list-count').textContent=list.length;$('list-sub').textContent='точки — кинотеатры, размер — число сеансов';}
   renderCols();
   renderHero();
   syncParts();
   const n=activeCount();
-  document.getElementById('f-count').textContent=n||'';
-  document.getElementById('fav-count').textContent=favs.size||'';
-  document.getElementById('btn-reset2').hidden=!n&&!state.col;
+  $('f-count').textContent=n||'';
+  const tf=$('tab-filters');if(tf)tf.textContent=n||'';
+  $('btn-reset2').hidden=!n&&!state.col;
+  document.querySelectorAll('[data-navcount]').forEach(el=>{
+    const id=el.dataset.navcount;
+    el.textContent=id==='favs'?(favs.size||''):id==='plan'?(plan.size||''):'';
+  });
 }
 function stamp(){
-  document.getElementById('st-cin').textContent=DATA.cinemas.length;
-  document.getElementById('st-ses').textContent=DATA.sessions.length;
+  $('st-cin').textContent=DATA.cinemas.length;
+  $('st-ses').textContent=DATA.sessions.length;
   const ageMin=Math.max(0,Math.round((now()-Date.parse(DATA.generatedAt))/60000));
-  const el=document.getElementById('st-upd');
-  el.classList.toggle('old',ageMin>20);
-  el.innerHTML=
-    (LIVE?'<span class="live-dot" title="данные обновляются автоматически каждые 5 минут"></span>':'')+
-    'обновлено '+new Date(DATA.generatedAt).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  const txt='обновлено '+new Date(DATA.generatedAt).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+  $('rail-status').innerHTML=(LIVE?'<span class="live-dot" title="данные обновляются автоматически каждые 5 минут"></span>':'')+txt+
+    (ageMin>20?' · данные подостыли':'');
 }
-buildFilters();syncSoon();syncSort();render();stamp();
+bindCards($('feed'));
+buildFilters();syncControls();syncTheme();
+setDensity(document.documentElement.dataset.density==='compact');
+setView('home');render();stamp();
 setInterval(()=>{if(state.soon)render();else renderHero();},60000);
 
-/* ---------- live-обновление: сайт сам подтягивает свежие данные ---------- */
+/* ---------- live-обновление ---------- */
 let POSTERS={};
 const isKey=v=>typeof v==='string'&&/^[0-9a-f]{16}$/.test(v);
 async function fetchJsonSafe(u){
@@ -1580,7 +2286,7 @@ async function loadPosters(){
 }
 let toastTimer=null;
 function toast(msg){
-  const t=document.getElementById('toast');
+  const t=$('toast');
   t.textContent=msg;t.classList.add('show');
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),3500);
 }
@@ -1597,9 +2303,10 @@ async function pollLive(){
     SES.clear();DATA.sessions.forEach(s=>SES.set(s.id,s));
     CHAIN.clear();DATA.sources.forEach(s=>CHAIN.set(s.chain,s));
     if(state.dateMode==='single'&&!DATA.dates.includes(state.date))state.date=DATA.today;
+    for(const id of [...plan])if(!SES.has(id))plan.delete(id);
     if(state.selected&&!CIN.has(state.selected)){
       state.selected=null;
-      document.getElementById('detail').classList.remove('open');
+      $('detail').classList.remove('open');
       closeSession();
     }
     buildFilters();render();stamp();
@@ -1608,12 +2315,21 @@ async function pollLive(){
 }
 if(LIVE){pollLive();setInterval(pollLive,5*60000);}
 
-/* ---------- ссылки на конкретный сеанс / фильм / кинотеатр ---------- */
+/* ---------- ссылки: сеанс / фильм / кинотеатр / план / подбор ---------- */
 (function(){
   const h=location.hash;
-  if(h==='#pick'){document.getElementById('btn-date').click();return;}
-  if(h==='#films'){setView('films');render();return;}
+  if(h==='#pick'){pickEvening();return;}
   if(h==='#selftest')return;
+  const view=h.slice(1);
+  if(NAV.some(n=>n.id===view)){setView(view);render();return;}
+  if(h.startsWith('#plan=')){
+    for(const id of h.slice(6).split(','))if(SES.has(id))plan.add(id);
+    savePlan();setView('plan');render();return;
+  }
+  if(h.startsWith('#f=')){
+    try{applyPreset({name:'общий подбор',data:JSON.parse(decodeURIComponent(h.slice(3)))});}catch{}
+    return;
+  }
   const m=h.match(/^#(session|film|cinema)=(.+)$/);
   if(!m)return;
   if(m[1]==='session'){const s=SES.get(m[2]);if(s)openSession(s);}
@@ -1621,53 +2337,86 @@ if(LIVE){pollLive();setInterval(pollLive,5*60000);}
   if(m[1]==='cinema')openCinema(m[2]);
 })();
 
-/* ---------- самотест: #selftest, результат в #selftest-out ---------- */
+/* ---------- самотест ---------- */
 if(location.hash==='#selftest'){
   const log=[];
   const t=(name,fn)=>{try{const r=fn();log.push(`${r?'PASS':'FAIL'} ${name}`);}catch(e){log.push(`ERROR ${name}: ${e.message}`);}};
-  t('рендер списка',()=>document.querySelectorAll('.card').length>0);
-  t('leaflet карта',()=>typeof L!=='undefined'&&!!document.querySelector('#map .leaflet-tile-pane'));
-  t('тайлы карты запрошены',()=>document.querySelectorAll('#map img.leaflet-tile').length>0);
+  t('рендер главной с блоками',()=>document.querySelectorAll('#home-blocks .block').length>=3&&document.querySelectorAll('#home-blocks .card').length>0);
+  t('меню-рельс и таб-бар',()=>document.querySelectorAll('#rail-nav .navitem').length===7&&document.querySelectorAll('#tabbar button').length===5);
+  t('переключение разделов',()=>{
+    setView('sessions');render();
+    const a=document.querySelectorAll('#groups .card').length>0;
+    setView('cinemas');render();
+    const b=document.querySelectorAll('.ccard').length>0;
+    setView('films');render();
+    const c=document.querySelectorAll('.fcard').length>0;
+    return a&&b&&c;
+  });
+  t('группы по времени суток',()=>{setView('sessions');state.dateMode='all';render();const n=document.querySelectorAll('.group-h').length;state.dateMode='single';render();return n>=2;});
+  t('показать ещё',()=>{setView('sessions');state.dateMode='all';state.limit=5;render();const before=document.querySelectorAll('#groups .card').length;$('more').click();const after=document.querySelectorAll('#groups .card').length;state.limit=60;state.dateMode='single';render();return after>before;});
+  t('фильтр метро',()=>{setView('cinemas');const m=document.querySelector('#metro-chips .chip[data-metro]:not([data-metro=""])');const name=m.dataset.metro;m.click();const ok=filtered().every(s=>(CIN.get(s.cinemaId).metro||[]).some(x=>x.name===name));state.metro='';render();return ok;});
+  t('фильтр комфорта',()=>{state.comfort=new Set(['recliner']);render();const ok=filtered().every(s=>(s.comfort||[]).includes('recliner'));state.comfort.clear();render();return ok;});
+  t('leaflet карта и тайлы',()=>typeof L!=='undefined'&&document.querySelectorAll('#map img.leaflet-tile').length>0);
   t('маркеры на карте',()=>document.querySelectorAll('#map .mk').length>0);
-  t('открытие карточки кинотеатра',()=>{
+  t('окно кинотеатра с расписанием',()=>{
     const withSes=DATA.cinemas.find(c=>DATA.sessions.some(s=>s.cinemaId===c.id));
     openCinema(withSes.id);
-    return document.getElementById('detail').classList.contains('open');
+    const ok=document.getElementById('detail').classList.contains('open')&&document.querySelectorAll('#d-body .fses').length>0;
+    $('d-close').click();return ok;
   });
-  t('закрытие карточки',()=>{document.getElementById('d-close').click();return !document.getElementById('detail').classList.contains('open');});
-  t('ближайшие сеансы',()=>{document.getElementById('btn-soon').click();const n=document.querySelectorAll('.card').length;document.getElementById('btn-soon').click();return n>=0;});
   t('одна кнопка подбирает сеанс',()=>{
-    document.getElementById('btn-date').click();
-    const open=document.getElementById('session').classList.contains('open');
-    const href=document.getElementById('s-buy').getAttribute('href')||'';
+    $('btn-date').click();
+    const open=$('session').classList.contains('open');
+    const href=$('s-buy').getAttribute('href')||'';
     return open&&filtered().length>0&&/^https?:\/\//.test(href);
   });
-  t('альтернативы вечера в окне сеанса',()=>document.querySelectorAll('#s-alts .alt').length>0);
-  t('время окончания сеанса',()=>{
+  t('альтернативы в окне сеанса',()=>document.querySelectorAll('#s-alts .alt').length>0);
+  t('факторы оценки раскрыты',()=>{
     const s=filtered()[0];
-    return endTime(s)!==null&&/^\d{2}:\d{2}$/.test(endTime(s));
+    return !!s.parts&&document.querySelectorAll('#s-factors .frow2').length===6;
   });
-  t('закрытие подобранного сеанса',()=>{document.getElementById('s-close').click();return !document.getElementById('session').classList.contains('open');});
-  t('вид «Фильмы» рендерит афишу',()=>{
+  t('время окончания сеанса',()=>{const s=filtered()[0];return endTime(s)!==null&&/^\d{2}:\d{2}$/.test(endTime(s));});
+  t('календарь .ics содержит событие',()=>{
+    const s=filtered()[0];
+    const ics=icsFor([s]);
+    return ics.includes('BEGIN:VEVENT')&&ics.includes('DTSTART:')&&ics.includes('SUMMARY:');
+  });
+  t('план: добавление и сохранение',()=>{
+    const s=filtered()[0];
+    togglePlan(s.id);
+    const saved=JSON.parse(localStorage.getItem('kino:plan')||'[]').includes(s.id);
+    setView('plan');render();
+    const row=document.querySelectorAll('.plan-row').length>0;
+    togglePlan(s.id);
+    return saved&&row;
+  });
+  t('ссылка на план восстанавливает его',()=>{
+    const s=filtered()[0];
+    const ids=[s.id];
+    plan=new Set(ids);savePlan();setView('plan');render();
+    const ok=document.querySelectorAll('.plan-row').length===1;
+    plan.clear();savePlan();render();
+    return ok;
+  });
+  t('закрытие подобранного сеанса',()=>{$('s-close').click();return !$('session').classList.contains('open');});
+  t('окно фильма со всеми сеансами',()=>{
     setView('films');render();
-    const n=document.querySelectorAll('.fcard').length;
-    return n>0&&document.getElementById('list-title').textContent==='Фильмы';
-  });
-  t('карточка фильма открывает все сеансы',()=>{
     const id=document.querySelector('.fcard').dataset.film;
     openFilm(id);
-    const open=document.getElementById('film').classList.contains('open');
+    const open=$('film').classList.contains('open');
     const rows=document.querySelectorAll('#fl-body .fses').length;
-    document.getElementById('fl-close').click();
-    return open&&rows>0;
+    const credit=$('fl-credit').textContent.length>0;
+    $('fl-close').click();
+    return open&&rows>0&&credit;
   });
   t('избранное сохраняется',()=>{
     const id=document.querySelector('.fcard').dataset.film;
     toggleFav(id);
     const saved=JSON.parse(localStorage.getItem('kino:favs')||'[]').includes(id);
-    const heart=document.querySelector('.fcard .fav.on')||document.querySelector('.card .fav.on');
-    toggleFav(id);
-    return saved&&!!heart;
+    setView('favs');render();
+    const shown=document.querySelectorAll('#favs-grid .fcard').length>0;
+    toggleFav(id);setView('films');render();
+    return saved&&shown;
   });
   t('подборки применяются и снимаются',()=>{
     applyCol('eve');
@@ -1675,20 +2424,41 @@ if(location.hash==='#selftest'){
     applyCol('eve');
     return on&&state.col===null;
   });
-  t('поиск в шапке фильтрует',()=>{
+  t('подсказки поиска',()=>{
     const f=FILM.get(filtered()[0].filmId);
-    state.q=f.title.slice(0,6).toLowerCase();
-    const n=filtered().length;
-    state.q='';render();
-    return n>0;
+    buildSuggest(f.title.slice(0,5).toLowerCase());
+    const ok=document.querySelectorAll('#suggest .sg').length>0;
+    sg.classList.remove('open');state.q='';$('q').value='';render();
+    return ok;
+  });
+  t('сохранённый подбор применяется',()=>{
+    const before=state.empty;
+    presets.push({name:'тест',data:snapshotFilters()});
+    state.empty=95;syncControls();
+    applyPreset(presets[presets.length-1]);
+    const ok=state.empty===before;
+    presets.pop();savePresets();renderPresets();
+    return ok;
   });
   t('тема переключается и сохраняется',()=>{
-    const was=document.documentElement.dataset.theme;
+    const was=themeMode();
     applyTheme(was==='dark'?'light':'dark');
-    const changed=document.documentElement.dataset.theme!==was;
-    const stored=localStorage.getItem('kino:theme')===document.documentElement.dataset.theme;
+    const changed=document.documentElement.dataset.theme!==resolveTheme(was);
+    const stored=localStorage.getItem('kino:theme')===document.documentElement.dataset.themeMode;
     applyTheme(was);
     return changed&&stored;
+  });
+  t('плотный режим',()=>{
+    setDensity(true);
+    const on=document.documentElement.dataset.density==='compact';
+    setDensity(false);
+    return on&&document.documentElement.dataset.density!=='compact';
+  });
+  t('горячие клавиши разделов',()=>{
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:'3',bubbles:true}));
+    const ok=state.view==='films';
+    setView('home');render();
+    return ok;
   });
   t('ссылка «поделиться» ведёт на сеанс',()=>{
     const s=filtered()[0];
@@ -1696,36 +2466,34 @@ if(location.hash==='#selftest'){
     return url.includes('#session=')&&SES.has(s.id);
   });
   t('быстрые пресеты',()=>{
-    document.getElementById('qp-empty').click();
+    $('qp-empty').click();
     const okEmpty=filtered().every(s=>s.emptiness>=85);
-    document.getElementById('qp-evening').click();
+    $('qp-evening').click();
     const okEve=state.from==='19:00'&&state.to==='23:00';
-    document.getElementById('qp-cheap').click();
+    $('qp-cheap').click();
     const okCheap=filtered().every(s=>!s.price||s.price*2<=1000);
-    return okEmpty&&okEve&&okCheap;
+    $('qp-comfort').click();
+    const okCf=filtered().every(s=>(s.comfort||[]).includes('recliner')&&(s.comfort||[]).includes('privacy'));
+    return okEmpty&&okEve&&okCheap&&okCf;
   });
   t('фильтр льгот',()=>{const i=document.querySelector('#f-disc input[data-disc=pushkin]');i.checked=true;i.onchange();const n=filtered().length;i.checked=false;i.onchange();return n>=0;});
-  t('сброс',()=>{document.getElementById('btn-reset').click();setView('list');return state.empty===60&&filtered().length>0;});
+  t('сброс',()=>{$('btn-reset').click();setView('sessions');render();return state.empty===60&&filtered().length>0;});
   t('все сеансы имеют оценку',()=>DATA.sessions.every(s=>typeof s.emptiness==='number'&&s.emptiness>=0&&s.emptiness<=100));
   t('все ссылки покупки ведут наружу',()=>DATA.sessions.every(s=>/^https?:\/\//.test(s.buyUrl)));
-  // live-проверки асинхронные: на хостинге данные должны приходить по HTTP
   const origGen=DATA.generatedAt;
   let liveFetch=LIVE?'WAIT live-загрузка данных':'SKIP live-загрузка (file://)';
   let liveApply=LIVE?'WAIT live-применение':'SKIP live-применение (file://)';
   let fontLine='WAIT шрифты загружены';
   document.fonts.ready.then(()=>{
-    fontLine=(document.fonts.check('16px Onest')&&document.fonts.check('16px Prata')?'PASS':'FAIL')+' шрифты загружены';
+    fontLine=(document.fonts.check('16px "Golos Text"')&&document.fonts.check('16px "Yeseva One"')?'PASS':'FAIL')+' шрифты загружены';
     writeOut();
   });
   const writeOut=()=>{
     const lines=[...log,fontLine,liveFetch,liveApply];
     const counted=lines.filter(x=>!x.startsWith('SKIP'));
-    let pre=document.getElementById('selftest-out');
+    let pre=$('selftest-out');
     if(!pre){pre=document.createElement('pre');pre.id='selftest-out';document.body.appendChild(pre);}
-    const buy=document.querySelector('.card .buy'),side=document.querySelector('.card .side');
-    const br=buy?.getBoundingClientRect(),sr=side?.getBoundingClientRect();
-    pre.textContent=lines.join('\n')+`\nINFO innerWidth=${innerWidth} scrollWidth=${document.documentElement.scrollWidth}`+
-      `\nINFO buy=${br?Math.round(br.x)+','+Math.round(br.width):'none'} side=${sr?Math.round(sr.x)+','+Math.round(sr.width):'none'}`;
+    pre.textContent=lines.join('\n')+`\nINFO innerWidth=${innerWidth} scrollWidth=${document.documentElement.scrollWidth}`;
     document.title='SELFTEST '+counted.filter(x=>x.startsWith('PASS')).length+'/'+counted.length;
   };
   if(LIVE){

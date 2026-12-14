@@ -20,24 +20,37 @@ const slim = (resolvePosters) => ({
   sources: data.sources,
   cinemas: data.cinemas.map((c) => ({
     id: c.id, chain: c.chain, name: c.name, address: c.address,
-    lat: c.lat, lng: c.lng, metro: c.metro, halls: c.halls,
+    lat: c.lat, lng: c.lng, metro: c.metro, halls: c.halls, formats: c.formats,
     discounts: c.discounts, url: c.url, phone: c.phone,
     advantages: c.advantages, workingHours: c.workingHours,
   })),
   films: data.films.map((f) => ({
     id: f.id, chain: f.chain, title: f.title,
     poster: f.poster ? (resolvePosters ? small[posterKey(f.poster)] ?? null : posterKey(f.poster)) : null,
-    age: f.age, duration: f.duration, genres: f.genres,
+    age: f.age, duration: f.duration, genres: f.genres, year: f.year, director: f.director,
+    sticker: f.sticker, isArtfilm: f.isArtfilm,
     releaseDate: f.releaseDate, isPushkin: f.isPushkin, url: f.url,
   })),
   sessions: data.sessions.map((s) => ({
     id: s.id, chain: s.chain, cinemaId: s.cinemaId, filmId: s.filmId,
     date: s.date, time: s.time, ts: s.ts, price: s.price,
     format: s.format, hall: s.hall, hallSeats: s.hallSeats,
+    comfort: comfortOf(s.attributes), parts: s.emptinessParts,
     emptiness: s.emptiness, estimatedOccupied: s.estimatedOccupied,
     isPushkin: s.isPushkin, buyUrl: s.buyUrl,
   })),
 });
+
+// Комфорт зала для свидания: из маркетинговых атрибутов оставляем только смысл для зрителя.
+const COMFORT = [
+  ['recliner', /реклайнер/i],
+  ['vip', /^(вип|премиум)$/i],
+  ['privacy', /приватност/i],
+  ['blanket', /плед/i],
+  ['bar', /кинобар/i],
+  ['sofa', /раскладн/i],
+];
+const comfortOf = (attrs) => COMFORT.filter(([, re]) => (attrs || []).some((a) => re.test(a))).map(([k]) => k);
 
 const escapeScript = (s) => s.replace(/<\/script/gi, '<\\/script');
 const inline = slim(true);
