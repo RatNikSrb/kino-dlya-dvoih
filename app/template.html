@@ -3,269 +3,390 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Кино для двоих — карта пустых залов Москвы</title>
+<title>Кино для двоих — пустые залы Москвы</title>
 <style>__LEAFLET_CSS__</style>
 <style>
+__FONTS__
 :root{
-  --bg:#141414; --bg2:#1c1c1c; --panel:#1b1b1b; --panel2:#232323;
-  --line:#2b2b2b; --line2:#3d3d3d;
-  --txt:#ececec; --txt2:#b4b4b4; --txt3:#878787;
-  --accent:#e0a43c; --accent-ink:#221a0c;
-  --empty:#56ab78; --mid:#e0a43c; --full:#d6564a; --sky:#8ab4d8;
-  --r:8px;
-  --serif:Georgia,"Times New Roman",serif;
-  --mono:ui-monospace,"Cascadia Mono",Consolas,"SF Mono",Menlo,monospace;
+  --paper:#f4f1ea; --card:#fffdf8; --card2:#faf7f0;
+  --ink:#221d16; --ink2:#5f584c; --ink3:#8b8375;
+  --line:#e3dccd; --line2:#cfc6b2;
+  --accent:#b23a26; --accent-deep:#96301f; --accent-soft:#f6e7e1;
+  --good:#2e7a4c; --mid:#b07f14; --bad:#b0402c;
+  --disp:'Prata',Georgia,serif;
+  --ui:'Onest','Segoe UI',Tahoma,sans-serif;
+  --r:14px;
 }
 *{box-sizing:border-box}
-html,body{margin:0;height:100%}
+html,body{margin:0}
 body{
-  background:var(--bg);color:var(--txt);
-  font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  background:var(--paper);color:var(--ink);
+  font:15px/1.5 var(--ui);
   -webkit-font-smoothing:antialiased;
+  display:flex;flex-direction:column;height:100vh;
 }
 button,input,select{font:inherit;color:inherit}
-button{cursor:pointer;border:0;background:none}
-a{color:var(--sky);text-decoration:none}
+button{cursor:pointer;border:0;background:none;padding:0}
+a{color:var(--accent);text-decoration:none}
 :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-::-webkit-scrollbar{width:8px;height:8px}
-::-webkit-scrollbar-thumb{background:var(--line2);border-radius:8px}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-thumb{background:var(--line2);border-radius:9px}
 ::-webkit-scrollbar-track{background:transparent}
 
-.app{
-  display:grid;height:100vh;
-  grid-template-columns:300px 1fr 420px;
-  grid-template-rows:auto 1fr auto;
-  grid-template-areas:"head head head" "side map list" "foot foot foot";
+.top{
+  display:flex;align-items:center;gap:16px;
+  padding:14px 22px 12px;border-bottom:1px solid var(--line);
 }
-header{
-  grid-area:head;display:flex;align-items:baseline;gap:14px;
-  padding:10px 18px;border-bottom:1px solid var(--line);background:var(--bg);
-  flex-wrap:wrap;
+.brand{font-family:var(--disp);font-size:21px;line-height:1.15;letter-spacing:.005em}
+.brand span{display:block;font-family:var(--ui);font-size:11.5px;color:var(--ink3);letter-spacing:.02em;margin-top:2px}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:14px}
+.upd{font-size:12px;color:var(--ink3);white-space:nowrap}
+.quiet{
+  font-size:13px;color:var(--ink2);padding:7px 12px;border-radius:10px;
+  border:1px solid var(--line2);background:var(--card);white-space:nowrap;
 }
-.logo{font-family:var(--serif);font-size:19px;font-weight:700;letter-spacing:.01em}
-.logo small{display:block;font-family:inherit;font-weight:400;font-size:11px;color:var(--txt3);letter-spacing:.02em}
-.stats{display:flex;gap:16px;margin-left:auto;flex-wrap:wrap;align-items:baseline}
-.stat{font-size:12px;color:var(--txt3)}
-.stat b{color:var(--txt);font-family:var(--mono);font-size:13px;font-weight:600}
-.updated{font-size:11px;color:var(--txt3)}
-#btn-filters{display:none;align-items:center;gap:7px;padding:6px 12px;border:1px solid var(--line2);border-radius:var(--r);font-size:13px;color:var(--txt2)}
-#btn-filters .n{font-family:var(--mono);font-size:11px;background:var(--accent);color:var(--accent-ink);border-radius:9px;padding:1px 6px;font-weight:700}
-#btn-filters .n:empty{display:none}
+.quiet:hover{border-color:var(--ink3);color:var(--ink)}
+.quiet .n{
+  display:inline-block;min-width:17px;text-align:center;margin-left:6px;padding:0 5px;
+  border-radius:9px;background:var(--accent);color:#fff;font-size:11px;font-weight:600;
+}
+.quiet .n:empty{display:none}
 
-aside{
-  grid-area:side;border-right:1px solid var(--line);overflow-y:auto;padding:16px 16px 24px;
-  background:var(--bg);
+.bar{display:flex;align-items:center;gap:14px;padding:12px 22px;border-bottom:1px solid var(--line)}
+.dates{
+  display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;flex:1;min-width:0;
+  -webkit-mask-image:linear-gradient(90deg,#000 90%,transparent);
+  mask-image:linear-gradient(90deg,#000 90%,transparent);
 }
-.group{margin-bottom:20px}
-.group+.group{border-top:1px solid var(--line);padding-top:16px}
-.group>h3{
-  margin:0 0 10px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.09em;
-  color:var(--txt3);
+.dates::-webkit-scrollbar{display:none}
+.tab{
+  padding:7px 14px;border-radius:999px;font-size:13.5px;color:var(--ink2);
+  border:1px solid transparent;white-space:nowrap;
 }
-label.f{display:block;font-size:12px;color:var(--txt2);margin-bottom:6px}
+.tab:hover{background:var(--card);border-color:var(--line)}
+.tab.on{background:var(--ink);color:var(--paper);font-weight:600}
+.viewswitch{display:none;border:1px solid var(--line2);border-radius:999px;overflow:hidden;flex:0 0 auto}
+.viewswitch button{padding:7px 14px;font-size:13px;color:var(--ink2);background:var(--card)}
+.viewswitch button.on{background:var(--ink);color:var(--paper);font-weight:600}
+.cta{
+  padding:11px 22px;border-radius:12px;background:var(--accent);color:#fff;
+  font-size:15px;font-weight:600;letter-spacing:.005em;white-space:nowrap;
+  box-shadow:0 1px 2px rgba(34,29,22,.18);
+}
+.cta:hover{background:var(--accent-deep)}
+
+.content{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) 460px}
+.feed{overflow-y:auto;min-width:0;padding:0 22px 26px}
+.feed-head{
+  position:sticky;top:0;z-index:4;background:var(--paper);
+  display:flex;align-items:baseline;gap:10px;padding:16px 0 10px;
+  max-width:940px;margin:0 auto;
+}
+.fh-t{font-size:15px;font-weight:600}
+.fh-t b{color:var(--accent);font-weight:700;font-variant-numeric:tabular-nums}
+.fh-s{font-size:12.5px;color:var(--ink3)}
+#btn-reset2{margin-left:auto;border:0;background:none;padding:4px 0;font-size:12.5px;color:var(--ink3)}
+#btn-reset2:hover{color:var(--accent)}
+.cards{display:flex;flex-direction:column;gap:10px;max-width:940px;margin:0 auto}
+.deal{display:flex;align-items:center;gap:12px}
+.card{
+  display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:16px;align-items:start;
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:14px 16px;cursor:pointer;box-shadow:0 1px 2px rgba(34,29,22,.05);
+}
+.card:hover{border-color:var(--line2);box-shadow:0 3px 10px rgba(34,29,22,.08)}
+.card.sel{border-color:var(--accent)}
+.poster{width:84px;height:120px;border-radius:9px;object-fit:cover;background:var(--card2);display:block}
+.poster.ph{display:grid;place-items:center;font-family:var(--disp);font-size:30px;color:var(--line2)}
+.info{min-width:0}
+.card h4{margin:0 0 3px;font-family:var(--disp);font-size:19px;font-weight:400;line-height:1.25}
+.meta{font-size:12.5px;color:var(--ink3)}
+.cinema{font-size:13px;color:var(--ink2);margin-top:6px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.cinema .dot{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
+.cinema .dim{color:var(--ink3)}
+.tags{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:6px;font-size:11.5px;color:var(--ink3)}
+.tags .pushkin{color:var(--accent)}
+.side{display:flex;flex-direction:column;align-items:flex-end;gap:7px;min-width:132px}
+.when{text-align:right}
+.when .time{display:block;font-size:23px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.when .date{display:block;font-size:11.5px;color:var(--ink3);margin-top:1px}
+.when .soon{display:block;font-size:11.5px;color:var(--accent);margin-top:1px}
+.occ{text-align:right;font-size:12px;font-weight:600}
+.occ span{font-weight:400;color:var(--ink3);margin-left:5px}
+.meter{display:block;width:76px;height:3px;border-radius:2px;background:var(--line);margin:4px 0 0 auto;overflow:hidden}
+.meter i{display:block;height:100%}
+.price{font-size:14.5px;font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.price.na{font-size:12.5px;font-weight:500;color:var(--ink2)}
+.price small{display:block;font-size:11px;color:var(--ink3);font-weight:400}
+.buy{
+  padding:8px 16px;border-radius:10px;background:var(--accent);color:#fff;
+  font-size:13px;font-weight:600;white-space:nowrap;
+}
+.buy:hover{background:var(--accent-deep)}
+.empty-state{padding:44px 20px;text-align:center;color:var(--ink3);font-size:14px;line-height:1.65}
+
+.mapwrap{position:relative;border-left:1px solid var(--line);min-height:0}
+#map{position:absolute;inset:0;z-index:1;background:#e9e4d8;outline:none}
+.leaflet-container{font:inherit;background:#e9e4d8}
+.leaflet-control-attribution{background:rgba(255,253,248,.85)!important;color:var(--ink3)!important;font-size:10px!important}
+.leaflet-control-attribution a{color:var(--ink2)!important}
+.mk-wrap{background:none;border:none}
+.mk{
+  border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;
+  border:2px solid #fffdf8;box-shadow:0 1px 5px rgba(34,29,22,.35);cursor:pointer;
+  font-variant-numeric:tabular-nums;
+}
+.mk.dim{background:var(--line2)!important}
+.mk.sel{border-color:var(--ink)}
+.kino-tip{
+  background:var(--card)!important;border:1px solid var(--line2)!important;color:var(--ink)!important;
+  border-radius:10px!important;padding:9px 12px!important;font-size:12.5px!important;
+  max-width:250px;white-space:normal!important;box-shadow:0 3px 12px rgba(34,29,22,.15)!important;
+}
+.kino-tip b{display:block;font-size:13.5px;margin-bottom:2px}
+.kino-tip .m{color:var(--ink3);font-size:11.5px}
+.leaflet-tooltip-top.kino-tip:before{border-top-color:var(--line2)!important}
+.map-ui{position:absolute;left:12px;bottom:12px;display:flex;flex-direction:column;gap:6px;z-index:5}
+.map-btn{
+  width:36px;height:36px;border-radius:10px;border:1px solid var(--line2);
+  background:var(--card);color:var(--ink);font-size:17px;display:grid;place-items:center;
+  box-shadow:0 1px 3px rgba(34,29,22,.12);
+}
+.map-btn:hover{border-color:var(--ink3)}
+.legend{
+  position:absolute;right:12px;bottom:12px;z-index:5;padding:10px 12px;border-radius:12px;
+  border:1px solid var(--line);background:rgba(255,253,248,.94);
+  font-size:11.5px;color:var(--ink2);max-width:210px;box-shadow:0 1px 3px rgba(34,29,22,.1);
+}
+.legend .bar{height:5px;border-radius:3px;margin:6px 0 4px;background:linear-gradient(90deg,var(--bad),var(--mid),var(--good))}
+.legend .ends{display:flex;justify-content:space-between;font-size:10.5px;color:var(--ink3)}
+.legend .hint{margin-top:6px;font-size:10.5px;color:var(--ink3)}
+.live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--good);margin-right:6px;animation:pulse 2.4s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
+
+.foot{border-top:1px solid var(--line);padding:9px 22px 11px;font-size:11.5px;color:var(--ink3);line-height:1.5}
+.foot b{color:var(--ink2);font-weight:600}
+.foot-src{margin-top:3px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.src{display:inline-flex;align-items:center;gap:5px}
+.src .dot{width:7px;height:7px;border-radius:50%}
+.src.bad{opacity:.55}
+
+#scrim{display:none;position:fixed;inset:0;z-index:55;background:rgba(34,29,22,.4)}
+.sheet{
+  position:fixed;top:0;right:0;bottom:0;z-index:60;width:min(380px,92vw);
+  background:var(--paper);border-left:1px solid var(--line2);
+  transform:translateX(103%);transition:transform .24s ease;
+  overflow-y:auto;padding:18px 20px 30px;box-shadow:-8px 0 30px rgba(34,29,22,.12);
+}
+body.filters-open .sheet{transform:none}
+body.filters-open #scrim{display:block}
+.sheet-head{display:flex;align-items:center;margin-bottom:14px}
+.sheet-head h2{margin:0;font-family:var(--disp);font-size:19px;font-weight:400}
+.sheet-head .quiet{margin-left:auto}
+.group{margin-bottom:18px}
+.group+.group{border-top:1px solid var(--line);padding-top:15px}
+.group>h3{margin:0 0 9px;font-size:13px;font-weight:600;color:var(--ink2)}
+label.f{display:block;font-size:12.5px;color:var(--ink2);margin-bottom:6px}
 .row{display:flex;gap:8px;align-items:center}
 .row>*{flex:1}
-input[type=time],input[type=text],input[type=number],select{
-  width:100%;padding:7px 9px;border-radius:6px;border:1px solid var(--line2);
-  background:var(--bg2);color:var(--txt);outline:none;
+input[type=time],input[type=text],select{
+  width:100%;padding:8px 10px;border-radius:10px;border:1px solid var(--line2);
+  background:var(--card);color:var(--ink);outline:none;
 }
-input[type=time]{font-family:var(--mono);font-size:13px}
+input[type=time]{font-variant-numeric:tabular-nums}
 input[type=time]:focus,input[type=text]:focus,select:focus{border-color:var(--accent)}
 input[type=range]{width:100%;accent-color:var(--accent)}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{
-  padding:5px 10px;border-radius:6px;border:1px solid var(--line2);
-  background:var(--bg2);font-size:12px;color:var(--txt2);
+  padding:6px 12px;border-radius:999px;border:1px solid var(--line2);
+  background:var(--card);font-size:12.5px;color:var(--ink2);
 }
-.chip:hover{border-color:var(--txt3);color:var(--txt)}
-.chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
-.check{display:flex;align-items:center;gap:8px;padding:4px 0;font-size:13px;color:var(--txt2);cursor:pointer}
-.check input{accent-color:var(--accent);width:15px;height:15px;flex:0 0 auto}
+.chip:hover{border-color:var(--ink3);color:var(--ink)}
+.chip.on{background:var(--ink);border-color:var(--ink);color:var(--paper);font-weight:600}
+.check{display:flex;align-items:center;gap:9px;padding:4px 0;font-size:13.5px;color:var(--ink2);cursor:pointer}
+.check input{accent-color:var(--accent);width:16px;height:16px;flex:0 0 auto}
 .check .dot{width:8px;height:8px;border-radius:50%;flex:0 0 auto}
-.val{font-family:var(--mono);color:var(--txt);font-weight:600}
-.big-toggle{
-  width:100%;padding:10px;border-radius:var(--r);font-weight:600;font-size:14px;
-  background:var(--accent);color:var(--accent-ink);
-}
-.big-toggle:hover{filter:brightness(1.06)}
+.val{color:var(--ink);font-weight:600;font-variant-numeric:tabular-nums}
 .toggle{
-  width:100%;padding:8px;border-radius:var(--r);border:1px solid var(--line2);
-  background:var(--bg2);color:var(--txt2);font-size:13px;
+  width:100%;padding:9px;border-radius:10px;border:1px solid var(--line2);
+  background:var(--card);color:var(--ink2);font-size:13.5px;
 }
-.toggle:hover{border-color:var(--txt3);color:var(--txt)}
-.toggle.on{border-color:var(--accent);color:var(--accent);font-weight:600}
-.ghost{
-  width:100%;padding:8px;border-radius:var(--r);border:1px solid var(--line2);
-  background:var(--bg2);color:var(--txt2);font-size:13px;
-}
-.ghost:hover{border-color:var(--txt3);color:var(--txt)}
-.note{font-size:11px;color:var(--txt3);line-height:1.45;margin-top:8px}
+.toggle:hover{border-color:var(--ink3);color:var(--ink)}
+.toggle.on{border-color:var(--accent);color:var(--accent);font-weight:600;background:var(--accent-soft)}
+.presets{display:flex;flex-wrap:wrap;gap:6px}
+.note{font-size:11.5px;color:var(--ink3);line-height:1.5;margin-top:8px}
 
-main{grid-area:map;position:relative;overflow:hidden;background:#161616}
-#map{width:100%;height:100%;position:relative;z-index:1;background:#161616;outline:none}
-.leaflet-container{font:inherit;background:#161616}
-#map.map-dark .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.9) contrast(.92) saturate(.6)}
-.leaflet-control-attribution{background:rgba(20,20,20,.8)!important;color:var(--txt3)!important;font-size:10px!important}
-.leaflet-control-attribution a{color:var(--txt2)!important}
-.mk-wrap{background:none;border:none}
-.mk{border-radius:50%;display:grid;place-items:center;font-family:var(--mono);font-weight:700;color:#141414;border:2px solid #161616;cursor:pointer}
-.mk.dim{opacity:.5}
-.mk.sel{border-color:#fff}
-.kino-tip{background:#1b1b1b!important;border:1px solid var(--line2)!important;color:var(--txt)!important;border-radius:6px!important;padding:8px 11px!important;font-size:12px!important;max-width:250px;white-space:normal!important}
-.kino-tip b{display:block;font-size:13px;margin-bottom:2px}
-.kino-tip .m{color:var(--txt3);font-size:11px}
-.leaflet-tooltip-top.kino-tip:before{border-top-color:var(--line2)!important}
-.live-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--empty);margin-right:5px;animation:pulse 2.4s infinite}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
-.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(16px);z-index:2000;padding:9px 16px;border-radius:var(--r);background:var(--panel2);border:1px solid var(--line2);color:var(--txt);font-size:13px;opacity:0;pointer-events:none;transition:.22s}
-.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-.map-ui{position:absolute;left:12px;bottom:12px;display:flex;flex-direction:column;gap:6px;z-index:5}
-.map-btn{
-  width:34px;height:34px;border-radius:6px;border:1px solid var(--line2);
-  background:rgba(27,27,27,.94);color:var(--txt);font-size:16px;display:grid;place-items:center;
+.modal{position:fixed;inset:0;z-index:70;display:none;background:rgba(34,29,22,.45);padding:24px;overflow-y:auto}
+.modal.open{display:flex;align-items:flex-start;justify-content:center}
+.m-card{
+  position:relative;background:var(--card);border:1px solid var(--line2);border-radius:16px;
+  max-width:640px;width:100%;margin:auto;overflow:hidden;box-shadow:0 12px 40px rgba(34,29,22,.25);
 }
-.map-btn:hover{border-color:var(--txt3)}
-.legend{
-  position:absolute;right:12px;bottom:12px;z-index:5;padding:9px 11px;border-radius:6px;
-  border:1px solid var(--line2);background:rgba(27,27,27,.94);
-  font-size:11px;color:var(--txt2);max-width:220px;
+.m-close{
+  position:absolute;top:12px;right:12px;z-index:2;width:32px;height:32px;border-radius:10px;
+  background:var(--card2);border:1px solid var(--line);color:var(--ink2);font-size:15px;
 }
-.legend .bar{height:6px;border-radius:3px;margin:6px 0 4px;
-  background:linear-gradient(90deg,var(--full),var(--mid),var(--empty))}
-.legend .ends{display:flex;justify-content:space-between;font-size:10px;color:var(--txt3)}
-.legend .hint{margin-top:6px;font-size:10px;color:var(--txt3)}
-
-.list{grid-area:list;border-left:1px solid var(--line);overflow-y:auto;background:var(--bg);display:flex;flex-direction:column}
-.list-head{
-  position:sticky;top:0;z-index:4;padding:12px 14px 10px;border-bottom:1px solid var(--line);
-  background:var(--bg);
-}
-.list-head .t{font-size:14px;font-weight:600;display:flex;align-items:baseline;gap:8px}
-.list-head .t b{font-family:var(--mono);font-size:13px;color:var(--accent)}
-.list-head .s{font-size:11px;color:var(--txt3);margin-top:2px}
-.head-row{display:flex;gap:8px;align-items:center;margin-top:9px}
-.head-row select{flex:1;padding:6px 8px;font-size:12px}
-.linkbtn{font-size:12px;color:var(--txt3);padding:6px 4px;white-space:nowrap}
-.linkbtn:hover{color:var(--txt)}
-.presets{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.cards{padding:12px 14px;display:flex;flex-direction:column;gap:8px}
-.card{
-  display:grid;grid-template-columns:64px 1fr auto;gap:12px;
-  border:1px solid var(--line);border-left:3px solid var(--line);border-radius:var(--r);
-  background:var(--panel);padding:11px 12px;cursor:pointer;
-}
-.card:hover{border-color:var(--line2);border-left-color:var(--txt3);background:var(--panel2)}
-.card.sel{border-left-color:var(--accent)}
-.when .time{font-family:var(--mono);font-size:19px;font-weight:600;letter-spacing:-.02em;line-height:1.1}
-.when .date{font-size:10px;color:var(--txt3);margin-top:2px}
-.when .soon{font-size:10px;color:var(--accent);margin-top:2px}
-.what{min-width:0;display:flex;gap:10px}
-.poster{width:40px;height:58px;border-radius:4px;object-fit:cover;background:var(--panel2);flex:0 0 auto}
-.poster.ph{display:grid;place-items:center;font-family:var(--serif);font-size:17px;color:var(--txt3)}
-.what .txt{min-width:0;flex:1}
-.card h4{margin:0 0 2px;font-family:var(--serif);font-size:15px;font-weight:700;line-height:1.25}
-.meta{font-size:11px;color:var(--txt3);display:flex;flex-wrap:wrap;gap:5px;align-items:center}
-.meta .sep{opacity:.5}
-.cinema{font-size:12px;color:var(--txt2);margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.cinema .cdot{width:7px;height:7px;border-radius:50%;flex:0 0 auto}
-.cinema .dim{color:var(--txt3)}
-.tags{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:5px;font-size:10px;color:var(--txt3)}
-.tags .pushkin{color:var(--accent)}
-.how{display:flex;flex-direction:column;align-items:flex-end;gap:6px;min-width:96px}
-.occ{text-align:right}
-.occ b{font-family:var(--mono);font-size:14px;font-weight:700}
-.occ span{display:block;font-size:10px;color:var(--txt3)}
-.meter{display:block;width:72px;height:4px;border-radius:2px;background:var(--line);margin-top:4px;margin-left:auto;overflow:hidden}
-.meter i{display:block;height:100%}
-.price{font-family:var(--mono);font-size:13px;font-weight:600;text-align:right}
-.price.na{font-family:inherit;font-size:12px;font-weight:500;color:var(--txt2)}
-.price small{display:block;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;color:var(--txt3);font-weight:400;font-size:10px}
-.buy{
-  padding:6px 12px;border-radius:6px;font-size:12px;font-weight:600;
-  background:var(--accent);color:var(--accent-ink);white-space:nowrap;
-}
-.buy:hover{filter:brightness(1.06)}
-.empty-state{padding:36px 20px;text-align:center;color:var(--txt3);font-size:13px;line-height:1.6}
-
-.detail{
-  position:absolute;inset:0;z-index:20;background:rgba(10,10,10,.7);
-  display:none;padding:20px;overflow-y:auto;
-}
-.detail.open{display:block}
-.detail-card{
-  max-width:620px;margin:20px auto;background:var(--panel);border:1px solid var(--line2);
-  border-radius:10px;overflow:hidden;
-}
-.detail-head{padding:14px 18px;border-bottom:1px solid var(--line);background:var(--panel2);display:flex;gap:12px;align-items:flex-start}
-.detail-head h2{margin:0;font-family:var(--serif);font-size:18px}
-.detail-head .a{font-size:12px;color:var(--txt2);margin-top:4px}
-.close{margin-left:auto;width:30px;height:30px;border-radius:6px;background:var(--bg2);border:1px solid var(--line2);color:var(--txt2);font-size:15px}
-.detail-body{padding:14px 18px}
-.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13px;margin-bottom:14px}
-.kv .k{color:var(--txt3)}
+.m-close:hover{color:var(--ink);border-color:var(--line2)}
+.detail-head{padding:18px 20px 14px;border-bottom:1px solid var(--line);background:var(--card2);padding-right:56px}
+.detail-head h2{margin:0;font-family:var(--disp);font-size:21px;font-weight:400;line-height:1.25}
+.detail-head .a{font-size:12.5px;color:var(--ink2);margin-top:4px}
+.detail-body{padding:16px 20px 20px}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;font-size:13.5px;margin-bottom:14px}
+.kv .k{color:var(--ink3)}
 .halls{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
-.hall{font-size:11px;padding:4px 9px;border-radius:6px;background:var(--bg2);border:1px solid var(--line)}
+.hall{font-size:11.5px;padding:4px 10px;border-radius:999px;background:var(--card2);border:1px solid var(--line)}
 .disc{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
-.d{font-size:11px;padding:4px 9px;border-radius:6px;border:1px solid var(--line2);color:var(--txt3)}
-.d.yes{color:var(--empty);border-color:var(--empty)}
-
-.disclaimer{
-  grid-area:foot;padding:8px 18px;border-top:1px solid var(--line);
-  font-size:11px;color:var(--txt3);background:var(--bg);line-height:1.45;
+.d{font-size:11.5px;padding:4px 10px;border-radius:999px;border:1px solid var(--line2);color:var(--ink3)}
+.d.yes{color:var(--good);border-color:var(--good)}
+.s-top{display:flex;gap:16px;padding:20px 56px 16px 20px}
+.s-top .poster{width:96px;height:138px}
+.s-top .poster.ph{font-size:34px}
+.s-id{min-width:0}
+.s-id h2{margin:0 0 4px;font-family:var(--disp);font-size:23px;font-weight:400;line-height:1.2}
+.s-addr{font-size:12.5px;color:var(--ink3);margin-top:5px}
+.s-grid{
+  display:grid;grid-template-columns:auto 1fr auto;gap:12px 18px;align-items:center;
+  padding:14px 20px;border-top:1px solid var(--line);border-bottom:1px solid var(--line);background:var(--card2);
 }
-.disclaimer b{color:var(--txt2)}
-.src{display:inline-flex;align-items:center;gap:5px;margin-right:10px}
-.src .dot{width:7px;height:7px;border-radius:50%}
-.src.bad{opacity:.5}
-#scrim{display:none;position:fixed;inset:0;z-index:55;background:rgba(0,0,0,.55)}
+.s-when .time{display:block;font-size:27px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.s-when .date{display:block;font-size:12px;color:var(--ink3)}
+.s-occ{font-size:13px;font-weight:600}
+.s-occ span{display:block;font-weight:400;font-size:11.5px;color:var(--ink3)}
+.s-price{font-size:17px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+.s-price small{display:block;font-size:11px;color:var(--ink3);font-weight:400}
+.s-note{margin:0;padding:12px 20px 0;font-size:11.5px;color:var(--ink3);line-height:1.5}
+.s-buy{display:block;margin:14px 20px 0;text-align:center;padding:14px;font-size:15.5px;border-radius:12px}
+.s-links{display:flex;justify-content:center;gap:8px;padding:10px 20px 18px}
+.s-links .quiet{border:0;background:none;color:var(--ink3);font-size:12.5px}
+.s-links .quiet:hover{color:var(--accent)}
 
-@media(max-width:1200px){
-  .app{grid-template-columns:280px 1fr;grid-template-rows:auto 1fr auto auto;
-    grid-template-areas:"head head" "side map" "list list" "foot foot"}
-  .list{border-left:0;border-top:1px solid var(--line);max-height:46vh}
+.toast{
+  position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(14px);z-index:90;
+  padding:10px 18px;border-radius:999px;background:var(--ink);color:var(--paper);
+  font-size:13px;opacity:0;pointer-events:none;transition:.22s;box-shadow:0 4px 16px rgba(34,29,22,.3);
 }
-@media(max-width:820px){
-  .app{grid-template-columns:1fr;grid-template-rows:auto auto 42vh auto;height:auto;min-height:100vh;
-    grid-template-areas:"head" "list" "map" "foot"}
-  #btn-filters{display:inline-flex}
-  aside{
-    position:fixed;left:0;top:0;bottom:0;z-index:60;width:min(320px,88vw);
-    transform:translateX(-102%);transition:transform .22s ease;
-    border-right:1px solid var(--line2);box-shadow:0 0 40px rgba(0,0,0,.5);
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+@media(max-width:1100px){
+  .content{grid-template-columns:minmax(0,1fr) 380px}
+}
+@media(max-width:860px){
+  body{height:auto;min-height:100vh}
+  .top{padding:12px 16px 10px}
+  .brand{font-size:19px}
+  .upd{display:none}
+  .bar{padding:10px 16px;position:sticky;top:0;z-index:20;background:var(--paper)}
+  .viewswitch{display:flex}
+  .bar .cta{
+    position:fixed;left:16px;right:16px;bottom:calc(14px + env(safe-area-inset-bottom));
+    z-index:40;margin:0 auto;max-width:520px;text-align:center;padding:14px;
+    box-shadow:0 6px 22px rgba(150,48,31,.35);
   }
-  body.filters-open aside{transform:none}
-  body.filters-open #scrim{display:block}
-  .list{max-height:none;border-top:0}
-  main{height:42vh}
-  .stats{width:100%;margin-left:0;gap:12px}
-  .card{grid-template-columns:56px 1fr;gap:10px}
-  .how{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;min-width:0}
-  .occ{text-align:left;display:flex;align-items:baseline;gap:7px}
-  .occ span{display:inline}
-  .meter{margin:0 0 0 2px;width:56px}
+  .content{display:block}
+  .feed{overflow:visible;padding:0 16px 96px}
+  .mapwrap{display:none;border-left:0;border-top:1px solid var(--line);height:62vh}
+  body.map-view .feed{display:none}
+  body.map-view .mapwrap{display:block}
+  .card{grid-template-columns:64px minmax(0,1fr);gap:12px;padding:12px 14px}
+  .poster{width:64px;height:92px;border-radius:7px}
+  .poster.ph{font-size:24px}
+  .card h4{font-size:17px}
+  .side{
+    grid-column:1/-1;flex-direction:row;flex-wrap:wrap;align-items:center;
+    gap:8px 10px;min-width:0;border-top:1px solid var(--line);padding-top:10px;
+  }
+  .deal{display:contents}
+  .when{text-align:left;display:flex;align-items:baseline;gap:7px;flex:1;min-width:0}
+  .when .time{font-size:20px}
+  .when .date,.when .soon{display:inline;margin:0}
+  .occ{order:5;flex-basis:100%;display:flex;align-items:center;gap:8px;text-align:left}
+  .occ span{display:inline;margin:0}
+  .meter{margin:0;width:64px}
   .price{text-align:left}
   .price small{display:inline}
+  .buy{padding:10px 16px}
+  .foot{padding:9px 16px 96px}
+  .sheet{
+    top:auto;left:0;right:0;bottom:0;width:auto;max-height:86vh;border-left:0;
+    border-top:1px solid var(--line2);border-radius:18px 18px 0 0;
+    transform:translateY(103%);box-shadow:0 -8px 30px rgba(34,29,22,.18);
+  }
+  .modal{padding:0;align-items:flex-end}
+  .m-card{border-radius:18px 18px 0 0;max-height:90vh;overflow-y:auto;margin:0}
+  .s-top{padding:18px 52px 14px 16px}
+  .s-grid{grid-template-columns:auto 1fr;gap:10px 14px;padding:12px 16px}
+  .s-price{grid-column:1/-1;text-align:left;display:flex;align-items:baseline;gap:8px}
+  .s-price small{display:inline}
+  .s-note,.s-buy{margin-left:16px;margin-right:16px;padding-left:0;padding-right:0}
+  .s-buy{padding:14px}
+  .s-links{padding:10px 16px 20px}
+  .detail-head,.detail-body{padding-left:16px;padding-right:16px}
+  .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
 }
 </style>
 </head>
 <body>
-<div class="app">
-  <header>
-    <div class="logo">Кино для двоих<small>карта почти пустых залов · Москва</small></div>
-    <button id="btn-filters" aria-label="Открыть фильтры">Фильтры <span class="n" id="f-count"></span></button>
-    <div class="stats">
-      <div class="stat"><b id="st-cin">0</b> кинотеатров</div>
-      <div class="stat"><b id="st-ses">0</b> сеансов</div>
-      <div class="stat"><b id="st-match">0</b> подходит</div>
-      <div class="updated" id="st-upd"></div>
+  <header class="top">
+    <div class="brand">Кино для двоих<span>почти пустые залы · Москва</span></div>
+    <div class="top-right">
+      <span class="upd" id="st-upd"></span>
+      <button class="quiet" id="btn-filters" aria-label="Настроить подбор">Настроить<span class="n" id="f-count"></span></button>
     </div>
   </header>
 
-  <aside id="filters">
+  <div class="bar">
+    <nav class="dates" id="f-dates" aria-label="Дата"></nav>
+    <div class="viewswitch" role="tablist" aria-label="Вид">
+      <button id="view-list" class="on">Список</button>
+      <button id="view-map">Карта</button>
+    </div>
+    <button class="cta" id="btn-date">Подобрать сеанс</button>
+  </div>
+
+  <div class="content">
+    <section class="feed">
+      <div class="feed-head">
+        <div class="fh-t"><span id="list-title">Сеансы</span> <b id="list-count">0</b></div>
+        <div class="fh-s" id="list-sub"></div>
+        <button id="btn-reset2" hidden>Сбросить</button>
+      </div>
+      <div class="cards" id="cards"></div>
+    </section>
+    <section class="mapwrap">
+      <div id="map"></div>
+      <div class="map-ui">
+        <button class="map-btn" id="zin" title="Приблизить" aria-label="Приблизить">+</button>
+        <button class="map-btn" id="zout" title="Отдалить" aria-label="Отдалить">−</button>
+        <button class="map-btn" id="zfit" title="Показать всю Москву" aria-label="Показать всю Москву">⤢</button>
+      </div>
+      <div class="legend">
+        <div>Оценка пустоты зала</div>
+        <div class="bar"></div>
+        <div class="ends"><span>полный</span><span>почти пустой</span></div>
+        <div class="hint">Размер точки — число подходящих сеансов</div>
+      </div>
+    </section>
+  </div>
+
+  <footer class="foot">
+    <div><b>Важно:</b> «пустота зала» — оценка по открытым данным сеанса, а не факт продаж. Точное число выкупленных мест кинотеатры показывают только при оформлении билета. Покупка открывается на сайте кинотеатра — без регистрации здесь.</div>
+    <div class="foot-src"><span><span id="st-cin">0</span> кинотеатров · <span id="st-ses">0</span> сеансов</span><span id="src-line" style="display:contents"></span></div>
+  </footer>
+
+  <div id="scrim"></div>
+
+  <aside class="sheet" id="filters" aria-label="Настройки подбора">
+    <div class="sheet-head">
+      <h2>Настроить подбор</h2>
+      <button class="quiet" id="sheet-close">Готово</button>
+    </div>
+
     <div class="group">
-      <h3>Свидание</h3>
-      <button class="big-toggle" id="btn-date">Подобрать вечер для двоих</button>
-      <div class="note">Пустой зал, вечернее время, цена за двоих — одним нажатием.</div>
+      <div class="presets">
+        <button class="chip" id="qp-empty">Совсем пустые · 85%+</button>
+        <button class="chip" id="qp-evening">Вечер 19–23</button>
+        <button class="chip" id="qp-cheap">До 1000 ₽ за двоих</button>
+      </div>
     </div>
 
     <div class="group">
@@ -278,8 +399,6 @@ main{grid-area:map;position:relative;overflow:hidden;background:#161616}
     <div class="group">
       <h3>Когда</h3>
       <button class="toggle" id="btn-soon" style="margin-bottom:10px" aria-pressed="false">Ближайшие сеансы</button>
-      <label class="f">Дата</label>
-      <div class="chips" id="f-dates" style="margin-bottom:10px"></div>
       <label class="f">Время</label>
       <div class="row" style="margin-bottom:8px">
         <input type="time" id="f-from" value="09:00" aria-label="Время с">
@@ -301,6 +420,16 @@ main{grid-area:map;position:relative;overflow:hidden;background:#161616}
     </div>
 
     <div class="group">
+      <h3>Сортировка</h3>
+      <select id="f-sort" aria-label="Сортировка">
+        <option value="emptiness">Сначала самые пустые</option>
+        <option value="time">Сначала ближайшие</option>
+        <option value="price">Сначала дешёвые</option>
+        <option value="distance">Сначала рядом</option>
+      </select>
+    </div>
+
+    <div class="group">
       <h3>Льготы и скидки</h3>
       <div id="f-disc">
         <label class="check"><input type="checkbox" data-disc="pushkin"> Пушкинская карта</label>
@@ -308,8 +437,8 @@ main{grid-area:map;position:relative;overflow:hidden;background:#161616}
         <label class="check"><input type="checkbox" data-disc="student"> Студентам</label>
         <label class="check"><input type="checkbox" data-disc="child"> Детский билет</label>
         <label class="check"><input type="checkbox" data-disc="pensioner"> Пенсионерам</label>
-        <div class="note">Отмечены кинотеатры и сеансы, где льгота заявлена на сайте сети. Условия уточняйте при покупке.</div>
       </div>
+      <div class="note">Отмечены кинотеатры и сеансы, где льгота заявлена на сайте сети. Условия уточняйте при покупке.</div>
     </div>
 
     <div class="group">
@@ -323,75 +452,55 @@ main{grid-area:map;position:relative;overflow:hidden;background:#161616}
       <input type="text" id="f-film" placeholder="Название фильма…" style="margin-bottom:10px">
       <label class="f">Кинотеатр или метро</label>
       <input type="text" id="f-place" placeholder="Например: Октябрь или Киевская" style="margin-bottom:10px">
-      <button class="ghost" id="btn-geo">Рядом со мной</button>
-      <button class="ghost" id="btn-reset" style="margin-top:8px">Сбросить фильтры</button>
+      <button class="toggle" id="btn-geo">Рядом со мной</button>
     </div>
 
     <div class="group">
       <h3>Источники</h3>
-      <div id="f-sources" style="font-size:12px"></div>
+      <div id="f-sources" style="font-size:12.5px"></div>
     </div>
+
+    <button class="toggle" id="btn-reset">Сбросить все настройки</button>
   </aside>
 
-  <main>
-    <div id="map"></div>
-    <div class="map-ui">
-      <button class="map-btn" id="zin" title="Приблизить" aria-label="Приблизить">+</button>
-      <button class="map-btn" id="zout" title="Отдалить" aria-label="Отдалить">−</button>
-      <button class="map-btn" id="zfit" title="Показать всю Москву" aria-label="Показать всю Москву">⤢</button>
-      <button class="map-btn" id="ztile" title="Тёмная / светлая карта" aria-label="Переключить тему карты">◐</button>
-    </div>
-    <div class="legend">
-      <div>Оценка пустоты зала</div>
-      <div class="bar"></div>
-      <div class="ends"><span>полный</span><span>почти пустой</span></div>
-      <div class="hint">Размер точки — число подходящих сеансов</div>
-    </div>
-    <div class="detail" id="detail">
-      <div class="detail-card">
-        <div class="detail-head">
-          <div>
-            <h2 id="d-name"></h2>
-            <div class="a" id="d-addr"></div>
-          </div>
-          <button class="close" id="d-close" aria-label="Закрыть">✕</button>
+  <div class="modal" id="session" role="dialog" aria-modal="true" aria-label="Подобранный сеанс">
+    <div class="m-card">
+      <button class="m-close" id="s-close" aria-label="Закрыть">✕</button>
+      <div class="s-top">
+        <div id="s-poster"></div>
+        <div class="s-id">
+          <h2 id="s-title"></h2>
+          <div class="meta" id="s-meta"></div>
+          <div class="cinema" id="s-cinema"></div>
+          <div class="s-addr" id="s-addr"></div>
         </div>
-        <div class="detail-body" id="d-body"></div>
+      </div>
+      <div class="s-grid">
+        <div class="s-when"><span class="time" id="s-time"></span><span class="date" id="s-date"></span></div>
+        <div class="s-occ" id="s-occ"></div>
+        <div class="s-price" id="s-price"></div>
+      </div>
+      <p class="s-note" id="s-note"></p>
+      <a class="cta s-buy" id="s-buy" target="_blank" rel="noopener">Купить на сайте кинотеатра</a>
+      <div class="s-links">
+        <button class="quiet" id="s-map">Показать на карте</button>
+        <button class="quiet" id="s-all">Посмотреть все сеансы</button>
       </div>
     </div>
-  </main>
-
-  <section class="list">
-    <div class="list-head">
-      <div class="t"><span id="list-title">Сеансы</span> <b id="list-count">0</b></div>
-      <div class="s" id="list-sub"></div>
-      <div class="head-row">
-        <select id="f-sort" aria-label="Сортировка">
-          <option value="emptiness">Сначала самые пустые</option>
-          <option value="time">Сначала ближайшие</option>
-          <option value="price">Сначала дешёвые</option>
-          <option value="distance">Сначала рядом</option>
-        </select>
-        <button class="linkbtn" id="btn-reset2">Сбросить</button>
-      </div>
-      <div class="presets">
-        <button class="chip" id="qp-empty">Совсем пустые · 85%+</button>
-        <button class="chip" id="qp-evening">Вечер 19–23</button>
-        <button class="chip" id="qp-cheap">До 1000 ₽ за двоих</button>
-      </div>
-    </div>
-    <div class="cards" id="cards"></div>
-  </section>
-
-  <div class="disclaimer">
-    <b>Важно:</b> «пустота зала» — оценка по открытым данным сеанса, а не факт продаж. Точное число выкупленных мест кинотеатры показывают только на шаге оформления билета.
-    Покупка открывается на сайте кинотеатра — без регистрации в этом приложении.
-    <span id="src-line" style="display:block;margin-top:4px"></span>
   </div>
-</div>
 
-<div id="scrim"></div>
-<div class="toast" id="toast"></div>
+  <div class="modal" id="detail" role="dialog" aria-modal="true" aria-label="Кинотеатр">
+    <div class="m-card">
+      <button class="m-close" id="d-close" aria-label="Закрыть">✕</button>
+      <div class="detail-head">
+        <h2 id="d-name"></h2>
+        <div class="a" id="d-addr"></div>
+      </div>
+      <div class="detail-body" id="d-body"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
 <script id="kino-data" type="application/json">__DATA__</script>
 <script>__LEAFLET_JS__</script>
 <script>
@@ -411,7 +520,7 @@ const state = {
 /* ---------- цвет оценки ---------- */
 function emptyColor(v){
   const t=Math.max(0,Math.min(1,v/100));
-  const a=[214,86,74],b=[224,164,60],c=[86,171,120];
+  const a=[176,64,44],b=[176,127,20],c=[46,122,76];
   const mix=(x,y,k)=>x.map((v,i)=>Math.round(v+(y[i]-v)*k));
   const rgb=t<.5?mix(a,b,t*2):mix(b,c,(t-.5)*2);
   return `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
@@ -474,36 +583,20 @@ const MOSCOW_BOUNDS=[[55.53,37.30],[55.93,37.90]];
 const map=L.map('map',{zoomControl:false,minZoom:9,maxZoom:18,fadeAnimation:false});
 map.attributionControl.setPrefix(false);
 map.fitBounds(MOSCOW_BOUNDS);
-// Тайлы без ключей и регистрации: OSM (основной) + Esri Dark Gray (запасной).
-// Тёмная тема — CSS-фильтр над тайловым слоем, маркеры остаются яркими.
+// Тайлы без ключей и регистрации: OSM (основной) + Esri Light Gray (запасной).
 const tiles={
   osm:L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
     maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}),
-  esri:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}',{
-    maxZoom:16,attribution:'© <a href="https://www.esri.com/" target="_blank" rel="noopener">Esri</a> — Dark Gray Canvas'})
+  esri:L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}',{
+    maxZoom:16,attribution:'© <a href="https://www.esri.com/" target="_blank" rel="noopener">Esri</a> — Light Gray Canvas'})
 };
-let baseLayer='osm',theme='dark',tileErr=0;
+let baseLayer='osm',tileErr=0;
 tiles.osm.addTo(map);
-document.getElementById('map').classList.add('map-dark');
-function applyMapStyle(){
-  const box=document.getElementById('map');
-  if(theme==='light'){
-    if(baseLayer!=='osm'){map.removeLayer(tiles[baseLayer]);baseLayer='osm';tiles.osm.addTo(map);}
-    box.classList.remove('map-dark');
-  }else{
-    box.classList.toggle('map-dark',baseLayer==='osm');
-  }
-}
 tiles.osm.on('tileerror',()=>{
   if(++tileErr>=6&&baseLayer==='osm'){
     map.removeLayer(tiles.osm);baseLayer='esri';tiles.esri.addTo(map);
-    document.getElementById('map').classList.remove('map-dark');
   }
 });
-document.getElementById('ztile').onclick=()=>{
-  theme=theme==='dark'?'light':'dark';
-  applyMapStyle();
-};
 
 let markerLayer=null;
 function tipHtml(c,arr,best){
@@ -524,11 +617,11 @@ function renderMap(list){
     if(c.lat==null||c.lng==null)continue;
     const arr=byCin.get(c.id)||[];
     const best=arr.length?Math.max(...arr.map(s=>s.emptiness)):null;
-    const col=best==null?'#4a4a4a':emptyColor(best);
+    const col=best==null?'#cfc6b2':emptyColor(best);
     const r=arr.length?7+13*Math.sqrt(arr.length/maxN):5;
     const d=Math.round(r*2);
     const sel=state.selected===c.id;
-    const html=`<div class="mk${arr.length?'':' dim'}${sel?' sel':''}" style="width:${d}px;height:${d}px;font-size:${Math.max(10,Math.round(r*.8))}px;background:${arr.length?col:'#2e2e2e'}">${arr.length||''}</div>`;
+    const html=`<div class="mk${arr.length?'':' dim'}${sel?' sel':''}" style="width:${d}px;height:${d}px;font-size:${Math.max(10,Math.round(r*.8))}px;background:${col}">${arr.length||''}</div>`;
     const m=L.marker([c.lat,c.lng],{icon:L.divIcon({html,className:'mk-wrap',iconSize:[d,d],iconAnchor:[r,r]}),keyboard:false});
     m.bindTooltip(tipHtml(c,arr,best),{direction:'top',offset:[0,-r-2],className:'kino-tip',opacity:1});
     m.on('click',()=>openCinema(c.id));
@@ -539,6 +632,7 @@ function renderMap(list){
 document.getElementById('zin').onclick=()=>map.zoomIn();
 document.getElementById('zout').onclick=()=>map.zoomOut();
 document.getElementById('zfit').onclick=()=>map.fitBounds(MOSCOW_BOUNDS);
+addEventListener('resize',()=>map.invalidateSize());
 
 /* ---------- список ---------- */
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -552,14 +646,19 @@ function soonText(ts){
   if(m<60)return `через ${m} мин`;
   const h=Math.floor(m/60);return h<24?`через ${h} ч ${m%60} мин`:`через ${Math.floor(h/24)} дн`;
 }
+function posterHtml(f,cls){
+  const letter=esc((f.title||'?').trim()[0]||'?');
+  return f.poster
+    ?`<img class="poster ${cls||''}" src="${esc(f.poster)}" alt="" loading="lazy" onerror="this.outerHTML='<div class=\\'poster ph ${cls||''}\\'>${letter}</div>'">`
+    :`<div class="poster ph ${cls||''}">${letter}</div>`;
+}
 function renderList(list){
   const box=document.getElementById('cards');
-  document.getElementById('st-match').textContent=list.length;
   document.getElementById('list-count').textContent=list.length;
   document.getElementById('list-sub').textContent=
     state.soon?'ближайшие от текущего момента':fmtDate(state.date)+` · ${state.from}–${state.to}`;
   if(!list.length){
-    box.innerHTML=`<div class="empty-state">Под эти фильтры сеансов нет.<br>Снизьте порог пустоты, расширьте время или выберите другую дату.</div>`;
+    box.innerHTML=`<div class="empty-state">Под эти условия сеансов нет.<br>Ослабьте порог пустоты, расширьте время или выберите другую дату.</div>`;
     return;
   }
   const top=list.slice(0,300);
@@ -570,43 +669,36 @@ function renderList(list){
     const price=s.price?(state.couple?s.price*2:s.price):null;
     const tags=[];
     if(s.isPushkin||f.isPushkin)tags.push('<span class="pushkin">Пушкинская карта</span>');
-    for(const[k,label]of[['school','Школьникам'],['student','Студентам'],['child','Детский'],['pensioner','Пенсионерам']])
-      if(c.discounts?.[k])tags.push(`<span>${label}</span>`);
     if(s.hall)tags.push(`<span>${esc(s.hall)}${s.hallSeats?` · ${s.hallSeats} мест`:''}</span>`);
     if(s.format)tags.push(`<span>${esc(s.format)}</span>`);
     const occ=s.estimatedOccupied!=null?`≈ ${s.estimatedOccupied} чел.`:'';
     const d=distKm(c);
-    const ph=`<div class="poster ph">${esc((f.title||'?').trim()[0]||'?')}</div>`;
     return `<article class="card${state.selected===s.cinemaId?' sel':''}" data-cin="${s.cinemaId}">
-      <div class="when">
-        <div class="time">${esc(s.time)}</div>
-        <div class="date">${fmtDate(s.date)}</div>
-        ${state.soon?`<div class="soon">${soonText(s.ts)}</div>`:''}
-      </div>
-      <div class="what">
-        ${f.poster?`<img class="poster" src="${esc(f.poster)}" alt="" loading="lazy" onerror="this.outerHTML='<div class=\\'poster ph\\'>${esc((f.title||'?').trim()[0]||'?')}</div>'">`:ph}
-        <div class="txt">
-          <h4>${esc(f.title)}</h4>
-          <div class="meta">
-            ${f.age!=null?`<span>${f.age}+</span><span class="sep">·</span>`:''}
-            ${f.duration?`<span>${f.duration} мин</span><span class="sep">·</span>`:''}
-            <span>${esc((f.genres||[]).slice(0,2).join(', '))}</span>
-          </div>
-          <div class="cinema"><span class="cdot" style="background:${ch?.color||'#888'}"></span>${esc(c.name)}
-            ${c.metro?.length?`<span class="dim">· м. ${esc(c.metro[0].name)}</span>`:''}
-            ${d!=null?`<span class="dim">· ${d.toFixed(1)} км</span>`:''}
-          </div>
-          ${tags.length?`<div class="tags">${tags.join('<span class="sep">·</span>')}</div>`:''}
+      ${posterHtml(f)}
+      <div class="info">
+        <h4>${esc(f.title)}</h4>
+        <div class="meta">${[f.age!=null?f.age+'+':null,f.duration?f.duration+' мин':null,(f.genres||[]).slice(0,2).join(', ')||null].filter(Boolean).join(' · ')}</div>
+        <div class="cinema"><span class="dot" style="background:${ch?.color||'#888'}"></span>${esc(c.name)}
+          ${c.metro?.length?`<span class="dim">· м. ${esc(c.metro[0].name)}</span>`:''}
+          ${d!=null?`<span class="dim">· ${d.toFixed(1)} км</span>`:''}
         </div>
+        ${tags.length?`<div class="tags">${tags.join('')}</div>`:''}
       </div>
-      <div class="how">
-        <div class="occ" style="color:${col}"><b>${s.emptiness}%</b><span>${emptyWord(s.emptiness)}</span>
+      <div class="side">
+        <div class="when">
+          <span class="time">${esc(s.time)}</span>
+          <span class="date">${fmtDate(s.date)}</span>
+          ${state.soon?`<span class="soon">${soonText(s.ts)}</span>`:''}
+        </div>
+        <div class="occ" style="color:${col}">${s.emptiness}%<span>${emptyWord(s.emptiness)}</span>
           <i class="meter"><i style="width:${s.emptiness}%;background:${col}"></i></i>
         </div>
-        <div class="price${price!=null?'':' na'}">${price!=null?rub(price):'цена на сайте'}
-          <small>${price!=null&&state.couple?'за двоих':'за билет'}${occ?` · ${occ}`:''}</small>
+        <div class="deal">
+          <div class="price${price!=null?'':' na'}">${price!=null?rub(price):'цена на сайте'}
+            <small>${price!=null&&state.couple?'за двоих':'за билет'}${occ?` · ${occ}`:''}</small>
+          </div>
+          <a class="buy" href="${esc(s.buyUrl)}" target="_blank" rel="noopener">Билеты</a>
         </div>
-        <a class="buy" href="${esc(s.buyUrl)}" target="_blank" rel="noopener">Купить</a>
       </div>
     </article>`;
   }).join('');
@@ -614,9 +706,46 @@ function renderList(list){
     el.addEventListener('click',e=>{if(e.target.closest('a'))return;openCinema(el.dataset.cin);});
   });
   if(list.length>300){
-    box.insertAdjacentHTML('beforeend',`<div class="empty-state" style="padding:16px">Показаны первые 300 из ${list.length}. Уточните фильтры.</div>`);
+    box.insertAdjacentHTML('beforeend',`<div class="empty-state" style="padding:16px">Показаны первые 300 из ${list.length}. Уточните условия в «Настроить».</div>`);
   }
 }
+
+/* ---------- подобранный сеанс: одна кнопка ---------- */
+function openSession(s){
+  const c=CIN.get(s.cinemaId),f=FILM.get(s.filmId);
+  if(!c||!f)return;
+  state.selected=s.cinemaId;
+  document.getElementById('s-poster').innerHTML=posterHtml(f);
+  document.getElementById('s-title').textContent=f.title;
+  document.getElementById('s-meta').textContent=[f.age!=null?f.age+'+':null,f.duration?f.duration+' мин':null,(f.genres||[]).join(', ')||null].filter(Boolean).join(' · ');
+  const ch=CHAIN.get(s.chain);
+  document.getElementById('s-cinema').innerHTML=`<span class="dot" style="background:${ch?.color||'#888'}"></span>${esc(c.name)}`+
+    (c.metro?.length?`<span class="dim">· м. ${esc(c.metro[0].name)}</span>`:'');
+  document.getElementById('s-addr').textContent=c.address||'';
+  document.getElementById('s-time').textContent=s.time;
+  document.getElementById('s-date').textContent=fmtDate(s.date)+(state.soon?' · '+soonText(s.ts):'');
+  const col=emptyColor(s.emptiness);
+  document.getElementById('s-occ').innerHTML=`<span style="color:${col};font-weight:600">${s.emptiness}% · ${emptyWord(s.emptiness)}</span>`+
+    `<span>${s.hall?esc(s.hall)+(s.hallSeats?` · ${s.hallSeats} мест`:''):''}${s.format?' · '+esc(s.format):''}</span>`;
+  const price=s.price?(state.couple?s.price*2:s.price):null;
+  document.getElementById('s-price').innerHTML=(price!=null?rub(price):'цена на сайте')+
+    `<small>${price!=null&&state.couple?'за двоих':'за билет'}</small>`;
+  document.getElementById('s-note').textContent=
+    'Пустота зала — оценка по открытым данным сеанса, а не факт продаж. Точные свободные места кинотеатр покажет на шаге оформления билета.';
+  const buy=document.getElementById('s-buy');
+  buy.href=s.buyUrl;
+  buy.textContent='Купить на сайте кинотеатра'+(price!=null?' · '+rub(price):'');
+  document.getElementById('s-map').onclick=()=>{
+    closeSession();focusCinema(c);
+    if(matchMedia('(max-width:860px)').matches)setView('map');
+  };
+  document.getElementById('s-all').onclick=()=>{closeSession();setView('list');document.querySelector('.feed').scrollTo({top:0,behavior:'smooth'});};
+  document.getElementById('session').classList.add('open');
+  render();
+}
+function closeSession(){document.getElementById('session').classList.remove('open');}
+document.getElementById('s-close').onclick=()=>{closeSession();state.selected=null;render();};
+document.getElementById('session').addEventListener('click',e=>{if(e.target.id==='session'){closeSession();state.selected=null;render();}});
 
 /* ---------- карточка кинотеатра ---------- */
 function openCinema(id){
@@ -633,29 +762,32 @@ function openCinema(id){
       <div class="k">Сеть</div><div>${esc(ch?.name||c.chain)}</div>
       ${c.metro?.length?`<div class="k">Метро</div><div>${c.metro.map(m=>esc(m.name)).join(', ')}</div>`:''}
       ${c.phone?`<div class="k">Телефон</div><div>${esc(c.phone)}</div>`:''}
-      <div class="k">Сеансов</div><div>${all.length} всего · ${list.length} под фильтры</div>
+      <div class="k">Сеансов</div><div>${all.length} всего · ${list.length} под условия</div>
       ${c.workingHours?.length?`<div class="k">Часы</div><div>${c.workingHours.map(esc).join(' · ')}</div>`:''}
     </div>
     ${c.halls?.length?`<div class="halls">${c.halls.map(h=>`<span class="hall">${esc(h.name)}${h.seats?` — ${h.seats} мест`:''}</span>`).join('')}</div>`:''}
     <div class="disc">${disc.map(([k,l])=>`<span class="d${c.discounts?.[k]?' yes':''}">${c.discounts?.[k]?'✓':'—'} ${l}</span>`).join('')}</div>
     ${c.advantages?.length?`<div class="tags" style="margin-bottom:14px">${c.advantages.map(a=>`<span>${esc(a)}</span>`).join('')}</div>`:''}
     <div class="row" style="margin-bottom:14px">
-      <a class="buy" style="text-align:center;padding:9px" href="${esc(c.url)}" target="_blank" rel="noopener">Расписание на сайте</a>
-      <button class="ghost" id="d-map">Показать на карте</button>
+      <a class="buy" style="text-align:center;padding:10px" href="${esc(c.url)}" target="_blank" rel="noopener">Расписание на сайте</a>
+      <button class="quiet" id="d-map">Показать на карте</button>
     </div>
-    ${list.length?`<div style="font-size:12px;color:var(--txt3);margin-bottom:8px">Подходящие сеансы</div>`+
+    ${list.length?`<div style="font-size:12.5px;color:var(--ink3);margin-bottom:6px">Подходящие сеансы</div>`+
       list.slice(0,40).map(s=>{const f=FILM.get(s.filmId);const col=emptyColor(s.emptiness);
-        return `<div style="display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)">
-          <div style="font-family:var(--mono);font-weight:600;font-size:15px;min-width:52px">${esc(s.time)}</div>
-          <div style="flex:1;min-width:0"><div style="font-size:13px">${esc(f?.title||'')}</div>
-          <div style="font-size:11px;color:var(--txt3)">${fmtDate(s.date)}${s.hall?' · '+esc(s.hall):''}${s.price?' · '+rub(state.couple?s.price*2:s.price):''}</div></div>
-          <div style="color:${col};font-family:var(--mono);font-weight:700;font-size:12px">${s.emptiness}%</div>
-          <a class="buy" href="${esc(s.buyUrl)}" target="_blank" rel="noopener">Купить</a>
+        return `<div style="display:flex;gap:10px;align-items:center;padding:9px 0;border-top:1px solid var(--line)">
+          <div style="font-weight:700;font-size:16px;min-width:52px;font-variant-numeric:tabular-nums">${esc(s.time)}</div>
+          <div style="flex:1;min-width:0"><div style="font-size:13.5px">${esc(f?.title||'')}</div>
+          <div style="font-size:11.5px;color:var(--ink3)">${fmtDate(s.date)}${s.hall?' · '+esc(s.hall):''}${s.price?' · '+rub(state.couple?s.price*2:s.price):''}</div></div>
+          <div style="color:${col};font-weight:700;font-size:12.5px">${s.emptiness}%</div>
+          <a class="buy" href="${esc(s.buyUrl)}" target="_blank" rel="noopener">Билеты</a>
         </div>`;}).join('')
-      :`<div class="note">Под текущие фильтры сеансов нет. Откройте расписание на сайте кинотеатра.</div>`}
+      :`<div class="note">Под текущие условия сеансов нет. Откройте расписание на сайте кинотеатра.</div>`}
     ${ch?.note?`<div class="note" style="margin-top:12px">${esc(ch.note)}</div>`:''}`;
   document.getElementById('detail').classList.add('open');
-  document.getElementById('d-map').onclick=()=>{focusCinema(c);document.getElementById('detail').classList.remove('open');};
+  document.getElementById('d-map').onclick=()=>{
+    focusCinema(c);document.getElementById('detail').classList.remove('open');
+    if(matchMedia('(max-width:860px)').matches)setView('map');
+  };
   render();
 }
 function focusCinema(c){
@@ -666,9 +798,20 @@ document.getElementById('d-close').onclick=()=>{document.getElementById('detail'
 document.getElementById('detail').addEventListener('click',e=>{if(e.target.id==='detail'){e.currentTarget.classList.remove('open');state.selected=null;render();}});
 document.addEventListener('keydown',e=>{
   if(e.key!=='Escape')return;
+  if(document.getElementById('session').classList.contains('open')){document.getElementById('s-close').click();return;}
   if(document.getElementById('detail').classList.contains('open')){document.getElementById('d-close').click();return;}
   document.body.classList.remove('filters-open');
 });
+
+/* ---------- вид: список / карта (телефон) ---------- */
+function setView(v){
+  document.body.classList.toggle('map-view',v==='map');
+  document.getElementById('view-list').classList.toggle('on',v==='list');
+  document.getElementById('view-map').classList.toggle('on',v==='map');
+  if(v==='map')setTimeout(()=>map.invalidateSize(),60);
+}
+document.getElementById('view-list').onclick=()=>setView('list');
+document.getElementById('view-map').onclick=()=>setView('map');
 
 /* ---------- фильтры UI ---------- */
 function buildFilters(){
@@ -676,9 +819,9 @@ function buildFilters(){
   dates.innerHTML=DATA.dates.map((d,i)=>{
     const dt=new Date(d+'T12:00:00');
     const label=i===0?'Сегодня':i===1?'Завтра':`${dt.getDate()} ${MON[dt.getMonth()]}`;
-    return `<button class="chip${d===state.date&&state.dateMode==='single'?' on':''}" data-date="${d}">${label}</button>`;
-  }).join('')+`<button class="chip${state.dateMode==='all'?' on':''}" data-date="all">Все дни</button>`;
-  dates.querySelectorAll('.chip').forEach(b=>b.onclick=()=>{
+    return `<button class="tab${d===state.date&&state.dateMode==='single'?' on':''}" data-date="${d}">${label}</button>`;
+  }).join('')+`<button class="tab${state.dateMode==='all'?' on':''}" data-date="all">Все дни</button>`;
+  dates.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{
     if(b.dataset.date==='all'){state.dateMode='all';}
     else{state.dateMode='single';state.date=b.dataset.date;}
     state.soon=false;syncSoon();buildFilters();render();
@@ -688,7 +831,7 @@ function buildFilters(){
   chains.innerHTML=DATA.sources.map(s=>`
     <label class="check"><input type="checkbox" data-chain="${s.chain}" ${state.chains.has(s.chain)?'checked':''}>
       <span class="dot" style="background:${s.color}"></span>${esc(s.name)}
-      <span style="margin-left:auto;font-size:11px;color:var(--txt3)">${s.sessions||s.cinemas}</span>
+      <span style="margin-left:auto;font-size:11.5px;color:var(--ink3)">${s.sessions||s.cinemas}</span>
     </label>`).join('');
   chains.querySelectorAll('input').forEach(i=>i.onchange=()=>{
     i.checked?state.chains.add(i.dataset.chain):state.chains.delete(i.dataset.chain);render();
@@ -697,9 +840,9 @@ function buildFilters(){
   const src=document.getElementById('f-sources');
   src.innerHTML=DATA.sources.map(s=>`
     <div style="display:flex;align-items:center;gap:7px;padding:4px 0">
-      <span class="dot" style="width:8px;height:8px;border-radius:50%;background:${s.status==='ok'?'var(--empty)':s.status==='partial'||s.status==='stale'?'var(--mid)':'var(--full)'}"></span>
+      <span class="dot" style="width:8px;height:8px;border-radius:50%;background:${s.status==='ok'?'var(--good)':s.status==='partial'||s.status==='stale'?'var(--mid)':'var(--bad)'}"></span>
       <span style="flex:1">${esc(s.name)}</span>
-      <span style="color:var(--txt3);font-size:11px">${s.status==='ok'?s.sessions+' сеансов':s.status==='stale'?s.sessions+' сеансов (кэш)':s.status==='partial'?s.cinemas+' кинотеатров':'нет данных'}</span>
+      <span style="color:var(--ink3);font-size:11.5px">${s.status==='ok'?s.sessions+' сеансов':s.status==='stale'?s.sessions+' сеансов (кэш)':s.status==='partial'?s.cinemas+' кинотеатров':'нет данных'}</span>
     </div>`).join('')+
     `<div class="note">Зелёный — свежее расписание, жёлтый — только кинотеатры и льготы или данные прошлого сбора, красный — источник недоступен.</div>`;
 
@@ -762,6 +905,7 @@ document.getElementById('btn-geo').onclick=()=>{
     document.getElementById('btn-geo').textContent='Геопозиция учтена';render();
   },()=>{alert('Не удалось определить местоположение');});
 };
+/* одна кнопка: вечерние условия + сразу лучший сеанс с ссылкой на покупку */
 document.getElementById('btn-date').onclick=()=>{
   state.from='19:00';state.to='23:30';state.soon=false;state.sort='emptiness';
   state.price=2000;state.couple=true;state.dateMode='single';state.date=DATA.today;
@@ -778,19 +922,23 @@ document.getElementById('btn-date').onclick=()=>{
   document.getElementById('f-sort').value='emptiness';document.getElementById('f-couple').checked=true;
   document.getElementById('price-mode').textContent='за двоих';
   syncSoon();buildFilters();render();
+  const best=filtered()[0];
+  if(best)openSession(best);
+  else toast('Сегодня вечером под эти условия сеансов нет — ослабьте настройки');
 };
 function resetFilters(){
   Object.assign(state,{empty:60,date:DATA.today,soon:false,from:'09:00',to:'23:59',price:1500,couple:true,
     film:'',place:'',sort:'emptiness',selected:null,dateMode:'single'});
   state.disc.clear();
   state.chains=new Set(DATA.sources.filter(s=>s.status!=='failed').map(s=>s.chain));
-  document.getElementById('f-empty').value=60;document.getElementById('v-empty').textContent='60%';
+  document.getElementById('f-empty').value=60;document.getElementById('v-empty').textContent=60+'%';
   document.getElementById('f-price').value=1500;document.getElementById('v-price').textContent='1 500 ₽';
   document.getElementById('f-from').value='09:00';document.getElementById('f-to').value='23:59';
   document.getElementById('f-film').value='';document.getElementById('f-place').value='';
   document.getElementById('f-sort').value='emptiness';document.getElementById('f-couple').checked=true;
   document.getElementById('price-mode').textContent='за двоих';
   document.querySelectorAll('#f-disc input').forEach(i=>i.checked=false);
+  closeSession();
   syncSoon();buildFilters();render();
 }
 document.getElementById('btn-reset').onclick=resetFilters;
@@ -809,6 +957,7 @@ document.getElementById('qp-cheap').onclick=()=>{
   document.getElementById('f-couple').checked=true;document.getElementById('price-mode').textContent='за двоих';render();
 };
 document.getElementById('btn-filters').onclick=()=>document.body.classList.toggle('filters-open');
+document.getElementById('sheet-close').onclick=()=>document.body.classList.remove('filters-open');
 document.getElementById('scrim').onclick=()=>document.body.classList.remove('filters-open');
 
 /* ---------- запуск ---------- */
@@ -817,7 +966,9 @@ function render(){
   renderMap(list);
   renderList(list);
   syncParts();
-  document.getElementById('f-count').textContent=activeCount()||'';
+  const n=activeCount();
+  document.getElementById('f-count').textContent=n||'';
+  document.getElementById('btn-reset2').hidden=!n;
 }
 function stamp(){
   document.getElementById('st-cin').textContent=DATA.cinemas.length;
@@ -859,13 +1010,18 @@ async function pollLive(){
     CHAIN.clear();DATA.sources.forEach(s=>CHAIN.set(s.chain,s));
     if(state.dateMode==='single'&&!DATA.dates.includes(state.date))state.date=DATA.today;
     if(state.selected&&!CIN.has(state.selected)){
-      state.selected=null;document.getElementById('detail').classList.remove('open');
+      state.selected=null;
+      document.getElementById('detail').classList.remove('open');
+      closeSession();
     }
     buildFilters();render();stamp();
     toast('Расписание обновлено');
   }catch{/* сервер недоступен — остаёмся на текущем снимке */}
 }
 if(LIVE){pollLive();setInterval(pollLive,5*60000);}
+
+/* визуальная проверка подобранного сеанса: #pick сразу нажимает главную кнопку */
+if(location.hash==='#pick')document.getElementById('btn-date').click();
 
 /* самотест: открывается по #selftest, результат кладёт в #selftest-out */
 if(location.hash==='#selftest'){
@@ -882,7 +1038,13 @@ if(location.hash==='#selftest'){
   });
   t('закрытие карточки',()=>{document.getElementById('d-close').click();return !document.getElementById('detail').classList.contains('open');});
   t('ближайшие сеансы',()=>{document.getElementById('btn-soon').click();const n=document.querySelectorAll('.card').length;document.getElementById('btn-soon').click();return n>=0;});
-  t('пресет свидания',()=>{document.getElementById('btn-date').click();return filtered().length>0;});
+  t('одна кнопка подбирает сеанс',()=>{
+    document.getElementById('btn-date').click();
+    const open=document.getElementById('session').classList.contains('open');
+    const href=document.getElementById('s-buy').getAttribute('href')||'';
+    return open&&filtered().length>0&&/^https?:\/\//.test(href);
+  });
+  t('закрытие подобранного сеанса',()=>{document.getElementById('s-close').click();return !document.getElementById('session').classList.contains('open');});
   t('быстрые пресеты',()=>{
     document.getElementById('qp-empty').click();
     const okEmpty=filtered().every(s=>s.emptiness>=85);
@@ -900,15 +1062,20 @@ if(location.hash==='#selftest'){
   const origGen=DATA.generatedAt;
   let liveFetch=LIVE?'WAIT live-загрузка данных':'SKIP live-загрузка (file://)';
   let liveApply=LIVE?'WAIT live-применение':'SKIP live-применение (file://)';
+  let fontLine='WAIT шрифты загружены';
+  document.fonts.ready.then(()=>{
+    fontLine=(document.fonts.check('16px Onest')&&document.fonts.check('16px Prata')?'PASS':'FAIL')+' шрифты загружены';
+    writeOut();
+  });
   const writeOut=()=>{
-    const lines=[...log,liveFetch,liveApply];
+    const lines=[...log,fontLine,liveFetch,liveApply];
     const counted=lines.filter(x=>!x.startsWith('SKIP'));
     let pre=document.getElementById('selftest-out');
     if(!pre){pre=document.createElement('pre');pre.id='selftest-out';document.body.appendChild(pre);}
-    const buy=document.querySelector('.card .buy'),how=document.querySelector('.card .how');
-    const br=buy?.getBoundingClientRect(),hr=how?.getBoundingClientRect();
-    pre.textContent=lines.join('\n')+`\nINFO innerWidth=${innerWidth} scrollWidth=${document.documentElement.scrollWidth} appCols=${getComputedStyle(document.querySelector('.app')).gridTemplateColumns}`+
-      `\nINFO buy=${br?Math.round(br.x)+','+Math.round(br.width):'none'} how=${hr?Math.round(hr.x)+','+Math.round(hr.width):'none'}`;
+    const buy=document.querySelector('.card .buy'),side=document.querySelector('.card .side');
+    const br=buy?.getBoundingClientRect(),sr=side?.getBoundingClientRect();
+    pre.textContent=lines.join('\n')+`\nINFO innerWidth=${innerWidth} scrollWidth=${document.documentElement.scrollWidth}`+
+      `\nINFO buy=${br?Math.round(br.x)+','+Math.round(br.width):'none'} side=${sr?Math.round(sr.x)+','+Math.round(sr.width):'none'}`;
     document.title='SELFTEST '+counted.filter(x=>x.startsWith('PASS')).length+'/'+counted.length;
   };
   if(LIVE){

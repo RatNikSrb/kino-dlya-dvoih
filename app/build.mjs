@@ -44,7 +44,16 @@ const inline = slim(true);
 const leafletCss = readFileSync(p('app/vendor/leaflet.css'), 'utf8');
 const leafletJs = readFileSync(p('app/vendor/leaflet.js'), 'utf8');
 
+// Шрифты self-host: woff2 кириллица+латиница инлайнятся в CSS, без внешних CDN.
+const faces = JSON.parse(readFileSync(p('app/fonts/fonts.json'), 'utf8'));
+const fontsCss = faces.map((f) =>
+  `@font-face{font-family:'${f.family}';font-style:normal;font-weight:${f.weight};font-display:swap;` +
+  `src:url(data:font/woff2;base64,${readFileSync(p('app/fonts/' + f.file)).toString('base64')}) format('woff2');` +
+  `unicode-range:${f.range};}`
+).join('\n');
+
 const html = tpl
+  .replace('__FONTS__', () => fontsCss)
   .replace('__LEAFLET_CSS__', () => leafletCss)
   .replace('__LEAFLET_JS__', () => escapeScript(leafletJs))
   .replace('__DATA__', () => escapeScript(JSON.stringify(inline)));
