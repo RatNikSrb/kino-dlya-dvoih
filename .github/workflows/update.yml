@@ -137,6 +137,22 @@ jobs:
         with:
           path: dist
 
+      # REST-список артефактов отстаёт от upload на несколько секунд:
+      # без паузы deploy-pages видит «Found 0 artifact(s)» и падает.
+      - name: Wait for artifact visibility
+        if: steps.gate.outputs.skip != 'true'
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for i in $(seq 1 30); do
+            N=$(gh api "repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts" --jq '.total_count')
+            if [ -n "$N" ] && [ "$N" != "0" ]; then echo "artifact visible after ~$((i * 4))s"; exit 0; fi
+            sleep 4
+          done
+          echo "artifact not visible in 120s" >&2
+          exit 1
+
       - name: Deploy to GitHub Pages
         id: deployment
         if: steps.gate.outputs.skip != 'true'
