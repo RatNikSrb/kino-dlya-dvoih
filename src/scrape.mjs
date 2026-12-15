@@ -151,9 +151,32 @@ log(`\n=== Афиша.ру: ${cityList.length} городов ===`);
 
 const buckets = new Map(cityList.map((c) => [c.slug, { name: c.name, cinemas: [], sessions: [], stale: null }]));
 const afFilms = new Map();
+
+// Афиша притормаживает массовые обходы, поэтому за один прогон берём ротацию
+// городов: сначала пустые/отсутствующие, затем самые старые. Остальные города
+// живут на прошлом шарде, пока не дойдёт их очередь.
+const LIMIT = Number(process.env.AFISHA_LIMIT ?? 150);
+const ageH = (d) => (Date.now() - Date.parse(d?.generatedAt ?? 0)) / 3600000;
+const priority = (slug) => {
+  if (slug === 'spb' || slug === 'msk') return -2;
+  const old = prevShard(slug);
+  if (!old) return -1;
+  if (!old.cinemas.length && !old.sessions.length) return 0;
+  return ageH(old);
+};
+const subset = cityList
+  .sort((a, b) => priority(a.slug) - priority(b.slug))
+  .slice(0, LIMIT);
+const subsetSlugs = new Set(subset.map((c) => c.slug));
+for (const c of cityList) {
+  if (c.slug === 'msk' || subsetSlugs.has(c.slug)) continue;
+  const old = prevShard(c.slug);
+  if (old) buckets.get(c.slug).reuse = old;
+}
+log(`ротация городов: ${subset.length} из ${cityList.length} (лимит ${LIMIT})`);
 const tA = Date.now();
 let done = 0;
-await pool(cityList, async (city) => {
+await pool(subset, async (city) => {
   const b = buckets.get(city.slug);
   try {
     const r = await afisha.scrapeCity({ slug: city.slug, today, geo });
@@ -169,8 +192,8 @@ await pool(cityList, async (city) => {
   } catch (e) {
     b.stale = e.message;
   }
-  if (++done % 50 === 0) log(`  городов обработано: ${done}/${cityList.length}`);
-}, { concurrency: 5, gapMs: 130 });
+  if (++done % 25 === 0) log(`  городов обработано: ${done}/${subset.length}`);
+}, { concurrency: 3, gapMs: 250 });
 log(`Афиша.ру: ${((Date.now() - tA) / 1000).toFixed(0)} с, фильмов ${afFilms.size}`);
 
 // Макеевка/Горловка/Мелитополь: карточки кинотеатров без онлайн-расписания.
@@ -252,10 +275,11 @@ const writeShard = (slug, payload) => {
 for (const city of cityList) {
   const b = buckets.get(city.slug);
   if (city.slug === 'msk') continue;
-  if (!b.cinemas.length && !b.sessions.length && b.stale) {
+  if (b.reuse) { writeShard(city.slug, b.reuse); continue; }
+  if (!b.cinemas.length && !b.sessions.length) {
     const old = prevShard(city.slug);
-    if (old) {
-      old.sources = old.sources.map((s) => ({ ...s, status: 'stale', note: `сайт недоступен (${b.stale}); данные прошлого сбора` }));
+    if (old && (old.cinemas.length || old.sessions.length)) {
+      old.sources = old.sources.map((s) => ({ ...s, status: 'stale', note: `пустой ответ Афиши (${b.stale ?? 'сеансов сегодня нет'}); данные прошлого сбора` }));
       writeShard(city.slug, old);
       continue;
     }
@@ -267,7 +291,7 @@ for (const city of cityList) {
   finalizeSessions(ses, fls, b.cinemas);
   const srcs = [];
   const afSes = ses.filter((s) => s.chain === 'afisha');
-  if (b.cinemas.some((c) => c.chain === 'afisha') || afSes.length) {
+  if (b.cinemas.some((c) => c.chain === 'afisha') || afSes.length || b.stale) {
     srcs.push({
       chain: 'afisha', name: afisha.chain.name, color: afisha.chain.color, site: afisha.chain.site,
       status: b.stale ? 'stale' : afSes.length ? 'ok' : 'partial',
