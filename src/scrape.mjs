@@ -161,7 +161,11 @@ const priority = (slug) => {
   if (slug === 'spb' || slug === 'msk') return -2;
   const old = prevShard(slug);
   if (!old) return -1;
-  if (!old.cinemas.length && !old.sessions.length) return 0;
+  if (!old.cinemas.length && !old.sessions.length) {
+    // Города, которых у Афиши нет (404), не должны занимать ротацию каждый прогон.
+    if (old.sources.some((s) => /404/.test(s.note ?? ''))) return 24 + ageH(old);
+    return 0;
+  }
   return ageH(old);
 };
 const subset = cityList
