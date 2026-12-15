@@ -140,11 +140,20 @@ const geoObj = readJson(geoPath) ?? {};
 const geo = new Map(Object.entries(geoObj));
 
 let cityList = [];
+let afishaUp = true;
 try {
   cityList = await afisha.listCities();
 } catch (e) {
-  log(`список городов недоступен (${e.message}) — беру прошлый`);
-  cityList = prevCities.map((c) => ({ slug: c.slug, name: c.name }));
+  log(`список городов недоступен (${e.message}) — пробую ещё раз`);
+  await new Promise((r) => setTimeout(r, 3000));
+  try {
+    cityList = await afisha.listCities();
+  } catch (e2) {
+    // Афиша блокирует IP: 150 городов всё равно ответят пустотой и сожгут 18 минут.
+    afishaUp = false;
+    log(`Афиша недоступна (${e2.message}) — ротация пропущена, города на прошлых снимках`);
+    cityList = prevCities.map((c) => ({ slug: c.slug, name: c.name }));
+  }
 }
 for (const c of dnr.EXTRA_CITIES) if (!cityList.some((x) => x.slug === c.slug)) cityList.push(c);
 // Футер Афиши иногда теряет город: индекс не должен худеть из-за этого.
@@ -175,9 +184,9 @@ const priority = (slug) => {
   }
   return ageH(old);
 };
-const subset = cityList
-  .sort((a, b) => priority(a.slug) - priority(b.slug))
-  .slice(0, LIMIT);
+const subset = afishaUp
+  ? cityList.sort((a, b) => priority(a.slug) - priority(b.slug)).slice(0, LIMIT)
+  : [];
 const subsetSlugs = new Set(subset.map((c) => c.slug));
 for (const c of cityList) {
   if (c.slug === 'msk' || subsetSlugs.has(c.slug)) continue;
