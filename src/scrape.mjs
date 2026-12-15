@@ -157,14 +157,19 @@ const afFilms = new Map();
 // живут на прошлом шарде, пока не дойдёт их очередь.
 const LIMIT = Number(process.env.AFISHA_LIMIT ?? 150);
 const ageH = (d) => (Date.now() - Date.parse(d?.generatedAt ?? 0)) / 3600000;
+// Московский обход Афиши выжигает лимит IP runner'а, поэтому пустые города
+// собираем до него: иначе они каждый прогон получают пустую страницу.
+const BOOST_EMPTY = new Set(['lugansk', 'donetsk', ...dnr.EXTRA_CITIES.map((c) => c.slug)]);
 const priority = (slug) => {
-  if (slug === 'spb' || slug === 'msk') return -2;
+  if (slug === 'spb') return -2;
   const old = prevShard(slug);
   if (!old) return -1;
   if (!old.cinemas.length && !old.sessions.length) {
     // Города, которых у Афиши нет (404), не должны занимать ротацию каждый прогон.
     if (old.sources.some((s) => /404/.test(s.note ?? ''))) return 24 + ageH(old);
-    return 0;
+    if (BOOST_EMPTY.has(slug)) return -1;
+    // После трёх пустых попыток город уступает очередь городам с данными.
+    return (old.emptyTries ?? 0) < 3 ? 0 : 2 + ageH(old);
   }
   return ageH(old);
 };
@@ -316,6 +321,7 @@ for (const city of cityList) {
   writeShard(city.slug, {
     generatedAt: new Date().toISOString(),
     lastFullAt: new Date().toISOString(),
+    emptyTries: !b.cinemas.length && !b.sessions.length ? (prevShard(city.slug)?.emptyTries ?? 0) + 1 : 0,
     today, dates: [today], city: city.name,
     disclaimer: msk.disclaimer,
     sources: srcs, cinemas: b.cinemas, films: fls, sessions: ses,
