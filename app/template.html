@@ -1598,6 +1598,15 @@ function renderFilms(list){
 function cinemaCardHtml(c,n,best){
   const ch=CHAIN.get(c.chain);
   const all=DATA.sessions.filter(s=>s.cinemaId===c.id);
+  if(!all.length){
+    return `<article class="ccard" data-cin="${c.id}">
+    <h4><span class="dot" style="background:${ch?.color||'#888'}"></span><span>${esc(c.name)}</span></h4>
+    <div class="addr">${esc(c.address||'')}</div>
+    ${c.phone?`<div class="mrow"><span class="m">${esc(c.phone)}</span></div>`:''}
+    <div class="meta">Онлайн-расписания нет: сеансы и билеты — в соцсетях кинотеатра или по телефону.</div>
+    ${c.url?`<div class="tags"><a class="cf" href="${esc(c.url)}" target="_blank" rel="noopener">Страница кинотеатра</a></div>`:''}
+  </article>`;
+  }
   const prices=all.map(s=>s.price).filter(p=>p!=null);
   const min2=prices.length?Math.min(...prices)*2:null;
   const today=all.filter(s=>s.date===DATA.today).length;
@@ -1620,13 +1629,17 @@ function renderCinemas(list){
     if(!byCin.has(s.cinemaId))byCin.set(s.cinemaId,[]);
     byCin.get(s.cinemaId).push(s);
   }
-  const rows=[...byCin.entries()].map(([id,arr])=>({c:CIN.get(id),arr,best:Math.max(...arr.map(s=>s.emptiness))}))
+  let rows=[...byCin.entries()].map(([id,arr])=>({c:CIN.get(id),arr,best:Math.max(...arr.map(s=>s.emptiness))}))
     .sort((a,b)=>b.best-a.best||b.arr.length-a.arr.length);
+  const offline=DATA.cinemas.filter(c=>!byCin.has(c.id)&&(!state.metro||(c.metro||[]).some(m=>m.name===state.metro)));
+  if(!rows.length)rows=offline.map(c=>({c,arr:[],best:0}));
   $('list-title').textContent='Кинотеатры';
   $('list-count').textContent=rows.length;
-  $('list-sub').textContent='отсортированы по пустоте лучшего зала · нажмите, чтобы открыть расписание';
+  $('list-sub').textContent=rows.length&&rows[0].arr.length
+    ?'отсортированы по пустоте лучшего зала · нажмите, чтобы открыть расписание'
+    :'расписание этого города не публикуется онлайн — контакты кинотеатров ниже';
   const metros=[...new Set(DATA.cinemas.flatMap(c=>(c.metro||[]).map(m=>m.name)))].sort((a,b)=>a.localeCompare(b,'ru'));
-  $('metro-chips').innerHTML=`<button class="chip${state.metro?'':' on'}" data-metro="">Вся Москва</button>`+
+  $('metro-chips').innerHTML=`<button class="chip${state.metro?'':' on'}" data-metro="">${state.city==='msk'?'Вся Москва':'Все кинотеатры'}</button>`+
     metros.map(m=>`<button class="chip${state.metro===m?' on':''}" data-metro="${esc(m)}">${esc(m)}</button>`).join('');
   $('metro-chips').querySelectorAll('.chip').forEach(b=>b.onclick=()=>{state.metro=b.dataset.metro;render();});
   $('cinemas-grid').innerHTML=rows.length?rows.map(({c,arr,best})=>cinemaCardHtml(c,arr.length,best)).join('')
@@ -1955,7 +1968,7 @@ function openCinema(id){
     <div class="disc">${disc.map(([k,l])=>`<span class="d${c.discounts?.[k]?' yes':''}">${c.discounts?.[k]?'✓':'—'} ${l}</span>`).join('')}</div>
     ${c.advantages?.length?`<div class="tags" style="margin-bottom:14px">${c.advantages.map(a=>`<span>${esc(a)}</span>`).join('')}</div>`:''}
     <div class="row" style="margin-bottom:14px">
-      <a class="buy" style="text-align:center;padding:10px" href="${esc(c.url)}" target="_blank" rel="noopener">Расписание на сайте</a>
+      <a class="buy" style="text-align:center;padding:10px" href="${esc(c.url)}" target="_blank" rel="noopener">${all.length?'Расписание на сайте':'Страница кинотеатра'}</a>
       <button class="quiet" id="d-map">Показать на карте</button>
     </div>
     ${list.length?'':`<div class="note" style="margin-bottom:8px">Под текущие условия сеансов нет — показываем всё расписание кинотеатра.</div>`}
@@ -1977,7 +1990,7 @@ function openCinema(id){
           </div>`;
         }).join('')}
       </div>`;
-    }).join(''):`<div class="empty-state">Сеансов в расписании нет.</div>`}
+    }).join(''):`<div class="empty-state">${all.length?'Сеансов в расписании нет.':'Онлайн-расписания нет: сеансы публикуются в соцсетях кинотеатра или уточняются по телефону.'}</div>`}
     ${ch?.note?`<div class="note" style="margin-top:12px">${esc(ch.note)}</div>`:''}`;
   $('detail').classList.add('open');
   $('d-map').onclick=()=>{
