@@ -53,5 +53,15 @@ if (src) {
 data.generatedAt = new Date().toISOString();
 
 writeFileSync(FILE, JSON.stringify(data));
+writeFileSync(p('dist/data/msk.json'), JSON.stringify(data));
+const citiesPath = p('dist/cities.json');
+if (existsSync(citiesPath)) {
+  try {
+    const cities = JSON.parse(readFileSync(citiesPath, 'utf8'));
+    const m = cities.find((c) => c.slug === 'msk');
+    if (m) Object.assign(m, { cinemas: data.cinemas.length, films: data.films.length, sessions: data.sessions.length, generatedAt: data.generatedAt, status: 'ok' });
+    writeFileSync(citiesPath, JSON.stringify(cities));
+  } catch { /* индекс обновится полным сбором */ }
+}
 console.log(`КАРО обновлён: ${r.cinemas.length} кинотеатров, ${r.films.length} фильмов, ${r.sessions.length} сеансов за ${((Date.now() - t0) / 1000).toFixed(1)} с`);
 console.log(`Всего сеансов: ${data.sessions.length}`);

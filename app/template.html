@@ -101,6 +101,18 @@ h1,h2,h3,h4{font-family:var(--disp);font-weight:400}
 }
 #btn-menu{display:none}
 .brand-m{display:none;font-family:var(--disp);font-size:17px;white-space:nowrap;margin-right:auto}
+.citybtn{display:flex;align-items:center;gap:8px;width:100%;margin:10px 0 4px;padding:9px 12px;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:600 13.5px var(--ui);cursor:pointer}
+.citybtn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;flex:0 0 auto}
+.citybtn .chev{margin-left:auto;width:14px;height:14px;opacity:.6}
+.citybtn:hover{border-color:var(--ink3)}
+.citychip{display:none;align-items:center;gap:5px;padding:7px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--ink);font:600 12.5px var(--ui);cursor:pointer;white-space:nowrap}
+.citychip svg{width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2}
+.cityrow{display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px;border:0;border-radius:10px;background:none;color:var(--ink);font:500 13.5px var(--ui);cursor:pointer;text-align:left}
+.cityrow:hover{background:var(--card2)}
+.cityrow.on{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.cityrow .n{margin-left:auto;font-size:11.5px;color:var(--ink3);font-weight:400}
+#city-list{max-height:52vh;overflow-y:auto;margin:0 -6px;padding:0 6px}
+#city-q{width:100%;margin-bottom:10px}
 .search{position:relative;flex:0 1 380px;min-width:0}
 .search>svg{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:15px;height:15px;color:var(--ink3);pointer-events:none}
 .search input[type=text]{
@@ -402,8 +414,8 @@ body[data-view=home] #sort-top,body[data-view=plan] #sort-top,body[data-view=fav
   transform:translateX(103%);transition:transform .24s ease;
   overflow-y:auto;padding:18px 20px 30px;box-shadow:-8px 0 30px rgba(0,0,0,.12);
 }
-body.filters-open #filters,body.menu-open #menu{transform:none}
-body.filters-open #scrim,body.menu-open #scrim{display:block}
+body.filters-open #filters,body.menu-open #menu,body.city-open #citysheet{transform:none}
+body.filters-open #scrim,body.menu-open #scrim,body.city-open #scrim{display:block}
 .sheet-head{display:flex;align-items:center;margin-bottom:14px}
 .sheet-head h2{margin:0;font-size:19px}
 .sheet-head .quiet{margin-left:auto}
@@ -586,6 +598,7 @@ html[data-density=compact] .hero h1{font-size:25px}
   #btn-menu{display:grid}
   .toolbar{padding:10px 14px;gap:8px;position:sticky;top:0;z-index:30;flex-wrap:wrap}
   .brand-m{display:block}
+  .citychip{display:flex}
   .feed-head{flex-wrap:wrap;gap:4px 10px}
   .fh-s{flex-basis:100%}
   .search{flex:1 1 100%;order:5}
@@ -656,7 +669,12 @@ html[data-density=compact] .hero h1{font-size:25px}
 <a class="skip" href="#feed">К содержимому</a>
 
 <aside class="rail" aria-label="Меню разделов">
-  <div class="brand">Кино для двоих<span>почти пустые залы · Москва</span></div>
+  <div class="brand">Кино для двоих<span>почти пустые залы · <b id="brand-city">Москва</b></span></div>
+  <button class="citybtn" id="btn-city" aria-label="Выбрать город">
+    <svg viewBox="0 0 24 24"><path d="M12 21s-7-6.1-7-11a7 7 0 1 1 14 0c0 4.9-7 11-7 11Z"/><circle cx="12" cy="10" r="2.6"/></svg>
+    <span id="city-label">Москва</span>
+    <svg class="chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+  </button>
   <nav class="rail-nav" id="rail-nav"></nav>
   <div class="rail-foot">
     <div class="seg" id="theme-seg" role="group" aria-label="Тема оформления">
@@ -676,6 +694,7 @@ html[data-density=compact] .hero h1{font-size:25px}
       <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
     </button>
     <div class="brand-m">Кино для двоих</div>
+    <button class="citychip" id="btn-city-m" aria-label="Выбрать город"><span id="city-label-m">Москва</span><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
     <div class="search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
       <input type="text" id="q" placeholder="Фильм, кинотеатр или метро…" aria-label="Поиск" autocomplete="off">
@@ -778,6 +797,9 @@ html[data-density=compact] .hero h1{font-size:25px}
   </div>
   <nav class="menu-nav" id="menu-nav"></nav>
   <div class="group">
+    <button class="toggle" id="menu-city">Сменить город</button>
+  </div>
+  <div class="group">
     <h3>Оформление</h3>
     <div class="seg" id="theme-seg-m" role="group" aria-label="Тема оформления">
       <button data-mode="light">Светлая</button>
@@ -804,6 +826,16 @@ html[data-density=compact] .hero h1{font-size:25px}
     <h3>Источники</h3>
     <div id="m-sources" style="font-size:12.5px"></div>
   </div>
+</aside>
+
+<aside class="sheet" id="citysheet" aria-label="Выбор города">
+  <div class="sheet-head">
+    <h2>Город</h2>
+    <button class="quiet" id="city-close">Закрыть</button>
+  </div>
+  <input type="text" id="city-q" placeholder="Найти город…" aria-label="Поиск города" autocomplete="off">
+  <div id="city-list"></div>
+  <div class="note">Москва обновляется каждые 5 минут, остальные города — каждый час. Оценка пустоты зала считается одинаково для всех городов.</div>
 </aside>
 
 <aside class="sheet" id="filters" aria-label="Настройки подбора">
@@ -1022,14 +1054,23 @@ html[data-density=compact] .hero h1{font-size:25px}
 </div>
 
 <div class="toast" id="toast"></div>
+<script id="kino-cities" type="application/json">__CITIES__</script>
 <script id="kino-data" type="application/json">__DATA__</script>
 <script>__LEAFLET_JS__</script>
 <script>
-const DATA = JSON.parse(document.getElementById('kino-data').textContent);
-const CIN = new Map(DATA.cinemas.map(c=>[c.id,c]));
-const FILM = new Map(DATA.films.map(f=>[f.id,f]));
-const SES = new Map(DATA.sessions.map(s=>[s.id,s]));
-const CHAIN = new Map(DATA.sources.map(s=>[s.chain,s]));
+const CITIES = JSON.parse(document.getElementById('kino-cities').textContent);
+let DATA = JSON.parse(document.getElementById('kino-data').textContent);
+let CIN = new Map(DATA.cinemas.map(c=>[c.id,c]));
+let FILM = new Map(DATA.films.map(f=>[f.id,f]));
+let SES = new Map(DATA.sessions.map(s=>[s.id,s]));
+let CHAIN = new Map(DATA.sources.map(s=>[s.chain,s]));
+function setData(d){
+  DATA=d;
+  CIN=new Map(d.cinemas.map(c=>[c.id,c]));
+  FILM=new Map(d.films.map(f=>[f.id,f]));
+  SES=new Map(d.sessions.map(s=>[s.id,s]));
+  CHAIN=new Map(d.sources.map(s=>[s.chain,s]));
+}
 const now = ()=>Date.now();
 const LIVE = location.protocol==='http:'||location.protocol==='https:';
 const isDark = ()=>document.documentElement.dataset.theme==='dark';
@@ -1049,7 +1090,7 @@ const state = {
   empty:60, date:DATA.today, soon:false, from:'09:00', to:'23:59',
   price:1500, couple:true, disc:new Set(), chains:new Set(DATA.sources.filter(s=>s.status!=='failed').map(s=>s.chain)),
   film:'', place:'', q:'', genre:'', sort:'emptiness', geo:null, selected:null, dateMode:'single',
-  col:null, view:'home', metro:'', comfort:new Set(), limit:60
+  col:null, view:'home', metro:'', comfort:new Set(), limit:60, city:'msk'
 };
 
 /* ---------- комфорт зала ---------- */
@@ -1175,9 +1216,22 @@ $('btn-density').onclick=()=>setDensity(document.documentElement.dataset.density
 
 /* ---------- карта ---------- */
 const MOSCOW_BOUNDS=[[55.53,37.30],[55.93,37.90]];
+function cityBounds(){
+  const pts=DATA.cinemas.filter(c=>c.lat!=null&&c.lng!=null).map(c=>[c.lat,c.lng]);
+  if(pts.length===1)return [[pts[0][0]-0.03,pts[0][1]-0.05],[pts[0][0]+0.03,pts[0][1]+0.05]];
+  if(pts.length>1){
+    const lats=pts.map(p=>p[0]),lngs=pts.map(p=>p[1]);
+    const pad=Math.max(0.02,(Math.max(...lats)-Math.min(...lats))*0.12);
+    const padL=Math.max(0.03,(Math.max(...lngs)-Math.min(...lngs))*0.12);
+    return [[Math.min(...lats)-pad,Math.min(...lngs)-padL],[Math.max(...lats)+pad,Math.max(...lngs)+padL]];
+  }
+  const meta=CITIES.find(c=>c.slug===state.city);
+  if(meta&&meta.lat!=null)return [[meta.lat-0.06,meta.lng-0.09],[meta.lat+0.06,meta.lng+0.09]];
+  return MOSCOW_BOUNDS;
+}
 const map=L.map('map',{zoomControl:false,minZoom:9,maxZoom:18,fadeAnimation:false});
 map.attributionControl.setPrefix(false);
-map.fitBounds(MOSCOW_BOUNDS);
+map.fitBounds(cityBounds());
 const tiles={
   osm:L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{
     maxZoom:19,attribution:'© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>'}),
@@ -1240,7 +1294,7 @@ function renderMap(list){
 }
 $('zin').onclick=()=>map.zoomIn();
 $('zout').onclick=()=>map.zoomOut();
-$('zfit').onclick=()=>map.fitBounds(MOSCOW_BOUNDS);
+$('zfit').onclick=()=>map.fitBounds(cityBounds());
 addEventListener('resize',()=>map.invalidateSize());
 
 /* ---------- форматирование ---------- */
@@ -1317,7 +1371,7 @@ function setView(v){
 }
 document.addEventListener('click',e=>{
   const nv=e.target.closest('button[data-view]');
-  if(nv){setView(nv.dataset.view);document.body.classList.remove('menu-open');render();return;}
+  if(nv){setView(nv.dataset.view);document.body.classList.remove('menu-open','city-open');render();return;}
   if(e.target.closest('button[data-menu]')){document.body.classList.add('menu-open');return;}
 });
 $('btn-menu').onclick=()=>document.body.classList.add('menu-open');
@@ -1337,10 +1391,12 @@ function renderHero(){
   const ageMin=Math.max(0,Math.round((now()-Date.parse(DATA.generatedAt))/60000));
   $('hero-title').innerHTML=eve.length
     ?`Сегодня вечером — <b>${eve.length}</b> ${plural(eve.length,'почти пустой зал','почти пустых зала','почти пустых залов')}`
-    :'Сегодня вечером спокойных залов не нашлось — посмотрите завтра';
+    :DATA.sessions.length
+      ?'Сегодня вечером спокойных залов не нашлось — посмотрите завтра'
+      :'Расписание этого города не публикуется онлайн — кинотеатры и контакты во вкладке «Кинотеатры»';
   $('hero-sub').textContent=
     (eve.length?`${cins} ${plural(cins,'кинотеатр','кинотеатра','кинотеатров')}${min2!=null?` · от ${rub(min2)} за двоих`:''} · `:'')+
-    `данные ${ageMin} ${plural(ageMin,'минуту','минуты','минут')} назад · обновляются сами каждые 5 минут`;
+    `данные ${ageMin} ${plural(ageMin,'минуту','минуты','минут')} назад · обновляются сами ${state.city==='msk'?'каждые 5 минут':'каждый час'}`;
 }
 function renderCols(){
   const base=DATA.sessions.filter(s=>sessionOk(s,true));
@@ -1689,17 +1745,18 @@ function copyText(url,msg){
   if(navigator.clipboard?.writeText){navigator.clipboard.writeText(url).then(done,()=>toast(url));}
   else toast(url);
 }
-function share(kind,id){copyText(location.href.split('#')[0]+'#'+kind+'='+id);}
+const shareBase=()=>location.href.split('#')[0]+(state.city&&state.city!=='msk'?'#city='+state.city+'&':'#');
+function share(kind,id){copyText(shareBase()+kind+'='+id);}
 function sharePlan(){
   const ids=planSessions().map(s=>s.id);
   if(!ids.length){toast('План пуст — добавьте сеансы');return;}
-  copyText(location.href.split('#')[0]+'#plan='+ids.join(','),'Ссылка на план скопирована');
+  copyText(shareBase()+'plan='+ids.join(','),'Ссылка на план скопирована');
 }
 function shareFilters(){
   const pick={empty:state.empty,date:state.date,dateMode:state.dateMode,from:state.from,to:state.to,
     price:state.price,couple:state.couple,genre:state.genre,col:state.col,sort:state.sort,metro:state.metro,
     comfort:[...state.comfort],disc:[...state.disc]};
-  copyText(location.href.split('#')[0]+'#f='+encodeURIComponent(JSON.stringify(pick)),'Ссылка на подбор скопирована');
+  copyText(shareBase()+'f='+encodeURIComponent(JSON.stringify(pick)),'Ссылка на подбор скопирована');
 }
 
 /* ---------- окно сеанса ---------- */
@@ -2212,7 +2269,7 @@ $('qp-cheap').onclick=()=>{state.price=1000;state.couple=true;syncControls();ren
 $('qp-comfort').onclick=()=>{state.comfort=new Set(['recliner','privacy']);buildFilters();render();};
 $('btn-filters').onclick=()=>document.body.classList.toggle('filters-open');
 $('sheet-close').onclick=()=>document.body.classList.remove('filters-open');
-$('scrim').onclick=()=>document.body.classList.remove('filters-open','menu-open');
+$('scrim').onclick=()=>document.body.classList.remove('filters-open','menu-open','city-open');
 
 /* ---------- клавиатура ---------- */
 document.addEventListener('keydown',e=>{
@@ -2221,7 +2278,7 @@ document.addEventListener('keydown',e=>{
       const m=$(id);
       if(m.classList.contains('open')){m.classList.remove('open');if(id==='session'){state.selected=null;render();}return;}
     }
-    document.body.classList.remove('filters-open','menu-open');
+    document.body.classList.remove('filters-open','menu-open','city-open');
     sg.classList.remove('open');
     return;
   }
@@ -2231,6 +2288,7 @@ document.addEventListener('keydown',e=>{
   if(e.key==='t'){applyTheme(isDark()?'light':'dark');return;}
   if(e.key==='f'){document.body.classList.toggle('filters-open');return;}
   if(e.key==='m'){document.body.classList.toggle('menu-open');return;}
+  if(e.key==='c'){document.body.classList.contains('city-open')?document.body.classList.remove('city-open'):openCity();return;}
   if(e.key==='p'){pickEvening();return;}
   const n=+e.key;
   if(n>=1&&n<=NAV.length){setView(NAV[n-1].id);render();}
@@ -2264,13 +2322,20 @@ function stamp(){
   $('st-ses').textContent=DATA.sessions.length;
   const ageMin=Math.max(0,Math.round((now()-Date.parse(DATA.generatedAt))/60000));
   const txt='обновлено '+new Date(DATA.generatedAt).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
-  $('rail-status').innerHTML=(LIVE?'<span class="live-dot" title="данные обновляются автоматически каждые 5 минут"></span>':'')+txt+
-    (ageMin>20?' · данные подостыли':'');
+  $('rail-status').innerHTML=(LIVE?`<span class="live-dot" title="данные обновляются автоматически ${state.city==='msk'?'каждые 5 минут':'каждый час'}"></span>`:'')+txt+
+    (ageMin>(state.city==='msk'?20:90)?' · данные подостыли':'');
+  syncCity();
+}
+function syncCity(){
+  const name=DATA.city||'Москва';
+  for(const id of ['city-label','city-label-m','brand-city']){const el=$(id);if(el)el.textContent=name;}
 }
 bindCards($('feed'));
 buildFilters();syncControls();syncTheme();
 setDensity(document.documentElement.dataset.density==='compact');
-setView('home');render();stamp();
+setView('home');render();stamp();syncCity();
+const savedCity=(()=>{try{return localStorage.getItem('kino:city')||'msk';}catch{return 'msk';}})();
+if(savedCity!=='msk'&&CITIES.some(c=>c.slug===savedCity))setTimeout(()=>loadCity(savedCity,{silent:true}),0);
 setInterval(()=>{if(state.soon)render();else renderHero();},60000);
 
 /* ---------- live-обновление ---------- */
@@ -2293,15 +2358,11 @@ function toast(msg){
 async function pollLive(){
   if(!LIVE)return;
   try{
-    const fresh=await fetchJsonSafe('live.json?ts='+Date.now());
+    const fresh=await fetchJsonSafe(cityFile(state.city)+'?ts='+Date.now());
     if(!fresh.generatedAt||fresh.generatedAt===DATA.generatedAt)return;
     if(fresh.films.some(f=>isKey(f.poster)&&!POSTERS[f.poster]))await loadPosters();
     for(const f of fresh.films)if(isKey(f.poster))f.poster=POSTERS[f.poster]||null;
-    Object.assign(DATA,fresh);
-    CIN.clear();DATA.cinemas.forEach(c=>CIN.set(c.id,c));
-    FILM.clear();DATA.films.forEach(f=>FILM.set(f.id,f));
-    SES.clear();DATA.sessions.forEach(s=>SES.set(s.id,s));
-    CHAIN.clear();DATA.sources.forEach(s=>CHAIN.set(s.chain,s));
+    setData(fresh);
     if(state.dateMode==='single'&&!DATA.dates.includes(state.date))state.date=DATA.today;
     for(const id of [...plan])if(!SES.has(id))plan.delete(id);
     if(state.selected&&!CIN.has(state.selected)){
@@ -2315,9 +2376,66 @@ async function pollLive(){
 }
 if(LIVE){pollLive();setInterval(pollLive,5*60000);}
 
+/* ---------- города ---------- */
+function cityFile(slug){return slug==='msk'?'live.json':`live-${slug}.json`;}
+const CITY_GROUPS=[['capital','Столицы'],['major','Крупные города'],['new','Новые регионы'],['crimea','Крым'],['other','Остальные города']];
+function renderCityList(q=''){
+  const ql=String(q||'').toLowerCase();
+  const box=$('city-list');
+  box.innerHTML=CITY_GROUPS.map(([g,label])=>{
+    const items=CITIES.filter(c=>c.group===g&&(!ql||c.name.toLowerCase().includes(ql)));
+    if(!items.length)return '';
+    return `<div class="group"><h3>${label} <span class="n">${items.length}</span></h3>`+
+      items.map(c=>`<button class="cityrow${c.slug===state.city?' on':''}" data-city="${c.slug}"><span>${esc(c.name)}</span><span class="n">${c.sessions?c.sessions+' '+plural(c.sessions,'сеанс','сеанса','сеансов'):c.cinemas?c.cinemas+' '+plural(c.cinemas,'кинотеатр','кинотеатра','кинотеатров'):'собираем'}</span></button>`).join('')+`</div>`;
+  }).join('')||'<div class="note">Ничего не нашлось</div>';
+  box.querySelectorAll('[data-city]').forEach(b=>b.onclick=async()=>{
+    document.body.classList.remove('city-open');
+    await loadCity(b.dataset.city);
+  });
+}
+function openCity(){
+  document.body.classList.add('city-open');
+  renderCityList($('city-q').value);
+  setTimeout(()=>$('city-q').focus(),80);
+}
+let cityLoading=null;
+async function loadCity(slug,{silent=false}={}){
+  const meta=CITIES.find(c=>c.slug===slug);
+  if(!meta)return false;
+  cityLoading=slug;
+  try{
+    const d=await fetchJsonSafe(cityFile(slug)+'?ts='+Date.now());
+    if(cityLoading!==slug)return false;
+    if(d.films.some(f=>isKey(f.poster)&&!POSTERS[f.poster]))await loadPosters();
+    for(const f of d.films)if(isKey(f.poster))f.poster=POSTERS[f.poster]||null;
+    setData(d);
+    state.city=slug;
+    try{localStorage.setItem('kino:city',slug);}catch{}
+    state.date=d.today;state.dateMode='single';state.soon=false;
+    state.chains=new Set(d.sources.filter(s=>s.status!=='failed').map(s=>s.chain));
+    state.metro='';state.col=null;state.place='';state.genre='';state.selected=null;state.limit=60;
+    $('detail').classList.remove('open');
+    $('session').classList.remove('open');
+    buildFilters();syncControls();syncSoon();
+    map.fitBounds(cityBounds());
+    render();stamp();
+    if(!silent)toast('Город: '+meta.name);
+    return true;
+  }catch{
+    if(!silent)toast('Не удалось загрузить город');
+    return false;
+  }finally{
+    if(cityLoading===slug)cityLoading=null;
+  }
+}
+$('btn-city').onclick=openCity;
+$('btn-city-m').onclick=openCity;
+$('city-close').onclick=()=>document.body.classList.remove('city-open');
+$('menu-city').onclick=()=>{document.body.classList.remove('menu-open');openCity();};
+$('city-q').addEventListener('input',e=>renderCityList(e.target.value));
+
 /* ---------- ссылки: сеанс / фильм / кинотеатр / план / подбор ---------- */
-(function(){
-  const h=location.hash;
+function handleHash(h){
   if(h==='#pick'){pickEvening();return;}
   if(h==='#selftest')return;
   const view=h.slice(1);
@@ -2335,6 +2453,12 @@ if(LIVE){pollLive();setInterval(pollLive,5*60000);}
   if(m[1]==='session'){const s=SES.get(m[2]);if(s)openSession(s);}
   if(m[1]==='film')openFilm(m[2]);
   if(m[1]==='cinema')openCinema(m[2]);
+}
+(function(){
+  const h=location.hash;
+  const cm=h.match(/^#city=([a-z0-9_-]+)(?:&([\s\S]*))?$/);
+  if(cm){loadCity(cm[1],{silent:true}).then(()=>{if(cm[2])handleHash('#'+cm[2]);});return;}
+  handleHash(h);
 })();
 
 /* ---------- самотест ---------- */
@@ -2480,6 +2604,7 @@ if(location.hash==='#selftest'){
   t('сброс',()=>{$('btn-reset').click();setView('sessions');render();return state.empty===60&&filtered().length>0;});
   t('все сеансы имеют оценку',()=>DATA.sessions.every(s=>typeof s.emptiness==='number'&&s.emptiness>=0&&s.emptiness<=100));
   t('все ссылки покупки ведут наружу',()=>DATA.sessions.every(s=>/^https?:\/\//.test(s.buyUrl)));
+  let cityLine='WAIT города: индекс и переключение';
   const origGen=DATA.generatedAt;
   let liveFetch=LIVE?'WAIT live-загрузка данных':'SKIP live-загрузка (file://)';
   let liveApply=LIVE?'WAIT live-применение':'SKIP live-применение (file://)';
@@ -2489,15 +2614,27 @@ if(location.hash==='#selftest'){
     writeOut();
   });
   const writeOut=()=>{
-    const lines=[...log,fontLine,liveFetch,liveApply];
+    const lines=[...log,fontLine,liveFetch,liveApply,cityLine];
     const counted=lines.filter(x=>!x.startsWith('SKIP'));
     let pre=$('selftest-out');
     if(!pre){pre=document.createElement('pre');pre.id='selftest-out';document.body.appendChild(pre);}
     pre.textContent=lines.join('\n')+`\nINFO innerWidth=${innerWidth} scrollWidth=${document.documentElement.scrollWidth}`;
     document.title='SELFTEST '+counted.filter(x=>x.startsWith('PASS')).length+'/'+counted.length;
   };
+  (async()=>{
+    if(!LIVE){cityLine='SKIP города (file://)';writeOut();return;}
+    const okIndex=CITIES.length>100;
+    const okSpb=await loadCity('spb',{silent:true});
+    const spbOk=okSpb&&DATA.city==='Санкт-Петербург'&&DATA.sessions.length>0;
+    const okDn=await loadCity('donetsk',{silent:true});
+    const dnOk=okDn&&DATA.city==='Донецк'&&DATA.sessions.length>0;
+    const okNew=['makeevka','gorlovka','melitopol'].every(s=>CITIES.some(c=>c.slug===s));
+    await loadCity('msk',{silent:true});
+    cityLine=(okIndex&&spbOk&&dnOk&&okNew?'PASS':'FAIL')+` города: индекс ${CITIES.length}, СПб ${spbOk?'ok':'нет'}, Донецк ${dnOk?'ok':'нет'}, новые регионы ${okNew?'ok':'нет'}`;
+    writeOut();
+  })();
   if(LIVE){
-    fetchJsonSafe('live.json?ts='+Date.now()).then(j=>{
+    fetchJsonSafe(cityFile(state.city)+'?ts='+Date.now()).then(j=>{
       liveFetch=(j.generatedAt&&Array.isArray(j.sessions)?'PASS':'FAIL')+' live-загрузка данных';
       if(j.generatedAt!==origGen){
         return pollLive().then(()=>{

@@ -30,7 +30,7 @@ concurrency:
 jobs:
   update:
     runs-on: windows-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
@@ -44,14 +44,27 @@ jobs:
       - name: Restore previous data
         shell: bash
         run: |
-          mkdir -p dist .cache
+          mkdir -p dist/data .cache
           if git fetch --depth=1 origin data 2>/dev/null; then
-            for f in data.json geocode.json posters-small.json; do
-              case "$f" in data.json) dst="dist/$f";; *) dst=".cache/$f";; esac
-              if git show "origin/data:$f" > "$dst.tmp" 2>/dev/null; then
-                mv "$dst.tmp" "$dst"
+            for f in data.json cities.json; do
+              if git show "origin/data:$f" > "dist/$f.tmp" 2>/dev/null; then
+                mv "dist/$f.tmp" "dist/$f"
               else
-                rm -f "$dst.tmp"
+                rm -f "dist/$f.tmp"
+              fi
+            done
+            for f in geocode.json posters-small.json afisha-geo.json; do
+              if git show "origin/data:$f" > ".cache/$f.tmp" 2>/dev/null; then
+                mv ".cache/$f.tmp" ".cache/$f"
+              else
+                rm -f ".cache/$f.tmp"
+              fi
+            done
+            git ls-tree -r --name-only origin/data data/ 2>/dev/null | while read -r f; do
+              if git show "origin/data:$f" > "dist/$f.tmp" 2>/dev/null; then
+                mv "dist/$f.tmp" "dist/$f"
+              else
+                rm -f "dist/$f.tmp"
               fi
             done
             echo "previous data restored"
@@ -122,9 +135,13 @@ jobs:
         shell: bash
         run: |
           node -e "
+            const fs = require('fs');
             const d = require('./dist/data.json');
-            if (d.sessions.length < 1000) { console.error('too few sessions: ' + d.sessions.length); process.exit(1); }
-            console.log('sessions: ' + d.sessions.length);
+            const cities = JSON.parse(fs.readFileSync('dist/cities.json', 'utf8'));
+            const total = cities.reduce((a, c) => a + c.sessions, 0);
+            if (d.sessions.length < 1000) { console.error('too few Moscow sessions: ' + d.sessions.length); process.exit(1); }
+            if (cities.length < 50 || total < 3000) { console.error('too few cities/sessions: ' + cities.length + '/' + total); process.exit(1); }
+            console.log('cities: ' + cities.length + ', sessions total: ' + total + ', Moscow: ' + d.sessions.length);
           "
 
       - uses: actions/configure-pages@v5
@@ -166,9 +183,12 @@ jobs:
         run: |
           set -e
           TMP=$(mktemp -d)
-          cp dist/data.json "$TMP/"
-          cp .cache/geocode.json "$TMP/" 2>/dev/null || true
-          cp .cache/posters-small.json "$TMP/" 2>/dev/null || true
+          mkdir -p "$TMP/data"
+          cp dist/data.json dist/cities.json "$TMP/"
+          cp dist/data/*.json "$TMP/data/"
+          for f in geocode.json posters-small.json afisha-geo.json; do
+            cp ".cache/$f" "$TMP/" 2>/dev/null || true
+          done
           cd "$TMP"
           git init -b data .
           git config user.name "kino-bot"
