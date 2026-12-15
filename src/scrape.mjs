@@ -196,7 +196,7 @@ await pool(needGeo, async (c) => {
     }
   } catch { /* координаты не критичны: карта пропустит точку */ }
   delete c.needsGeo; delete c.geoUrl;
-}, { concurrency: 4, gapMs: 150 });
+}, { concurrency: 8, gapMs: 80 });
 writeFileSync(geoPath, JSON.stringify(geoObj));
 for (const b of buckets.values()) for (const c of b.cinemas) { delete c.needsGeo; delete c.geoUrl; }
 

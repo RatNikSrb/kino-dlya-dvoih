@@ -145,16 +145,22 @@ export async function scrapeCity({ slug, today, log = () => {}, geo = new Map() 
   const films = parseSchedule(sched, slug);
   const cinemas = [];
   const sessions = [];
-  for (const film of films) {
-    try {
-      const html = await fetchText(film.product, { retries: 1 });
-      const r = parseProduct(html, slug, film, today, geo);
-      for (const c of r.cinemas) if (!cinemas.some((x) => x.id === c.id)) cinemas.push(c);
-      sessions.push(...r.sessions);
-    } catch (e) {
-      log(`  ${slug}/${film.sourceId}: ${e.message}`);
+  // Страницы фильмов независимы: в крупных городах их десятки, последовательный
+  // обход делал полный сбор страны в разы дольше.
+  let i = 0;
+  await Promise.all(Array.from({ length: Math.min(4, films.length) }, async () => {
+    while (i < films.length) {
+      const film = films[i++];
+      try {
+        const html = await fetchText(film.product, { retries: 1 });
+        const r = parseProduct(html, slug, film, today, geo);
+        for (const c of r.cinemas) if (!cinemas.some((x) => x.id === c.id)) cinemas.push(c);
+        sessions.push(...r.sessions);
+      } catch (e) {
+        log(`  ${slug}/${film.sourceId}: ${e.message}`);
+      }
     }
-  }
+  }));
   return { chain, cinemas, films, sessions };
 }
 
