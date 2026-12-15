@@ -27,6 +27,14 @@ export const EXTRA_CITIES = [
     }],
   },
   {
+    slug: 'mariupol', name: 'Мариуполь',
+    cinemas: [{
+      id: 'dnr-mariupol-savona', name: 'Кинотеатр «Савона»',
+      address: 'просп. Строителей, 134', lat: 47.11078, lng: 37.524211,
+      phone: '+7 (949) 499-97-48', url: 'https://kinoteatr-savona.ru',
+    }],
+  },
+  {
     slug: 'melitopol', name: 'Мелитополь',
     cinemas: [{
       id: 'dnr-melitopol-pobeda', name: 'Кинотеатр «Победа»',

@@ -2342,6 +2342,7 @@ function stamp(){
 function syncCity(){
   const name=DATA.city||'Москва';
   for(const id of ['city-label','city-label-m','brand-city']){const el=$(id);if(el)el.textContent=name;}
+  document.title=`Кино для двоих — почти пустые залы · ${name}`;
 }
 bindCards($('feed'));
 buildFilters();syncControls();syncTheme();
@@ -2427,6 +2428,8 @@ async function loadCity(slug,{silent=false}={}){
     state.date=d.today;state.dateMode='single';state.soon=false;
     state.chains=new Set(d.sources.filter(s=>s.status!=='failed').map(s=>s.chain));
     state.metro='';state.col=null;state.place='';state.genre='';state.selected=null;state.limit=60;
+    // В малых городах все сеансы могут быть ниже порога пустоты: не показываем пустой экран.
+    if(DATA.sessions.length&&!DATA.sessions.some(s=>s.emptiness>=state.empty))state.empty=0;
     $('detail').classList.remove('open');
     $('session').classList.remove('open');
     buildFilters();syncControls();syncSoon();
@@ -2641,7 +2644,7 @@ if(location.hash==='#selftest'){
     const spbOk=okSpb&&DATA.city==='Санкт-Петербург'&&DATA.sessions.length>0;
     const okDn=await loadCity('donetsk',{silent:true});
     const dnOk=okDn&&DATA.city==='Донецк'&&DATA.sessions.length>0;
-    const okNew=['makeevka','gorlovka','melitopol'].every(s=>CITIES.some(c=>c.slug===s));
+    const okNew=['makeevka','gorlovka','melitopol','mariupol'].every(s=>CITIES.some(c=>c.slug===s));
     await loadCity('msk',{silent:true});
     cityLine=(okIndex&&spbOk&&dnOk&&okNew?'PASS':'FAIL')+` города: индекс ${CITIES.length}, СПб ${spbOk?'ok':'нет'}, Донецк ${dnOk?'ok':'нет'}, новые регионы ${okNew?'ok':'нет'}`;
     writeOut();
