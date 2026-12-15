@@ -82,7 +82,8 @@ for (const c of cities) {
   const shardPath = p(`dist/data/${c.slug}.json`);
   if (!existsSync(shardPath)) continue;
   const shard = JSON.parse(readFileSync(shardPath, 'utf8'));
-  const slim = slimOf(shard, false);
+  // Постеры инлайном в шард города: переключение города не тянет общий posters.json.
+  const slim = slimOf(shard, true);
   const file = c.slug === 'msk' ? 'dist/live.json' : `dist/live-${c.slug}.json`;
   const json = escapeScript(JSON.stringify(slim));
   writeFileSync(p(file), json);
