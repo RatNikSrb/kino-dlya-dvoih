@@ -1074,7 +1074,7 @@ function setData(d){
 const now = ()=>Date.now();
 const LIVE = location.protocol==='http:'||location.protocol==='https:';
 const isDark = ()=>document.documentElement.dataset.theme==='dark';
-const filmKey=f=>(f.title||'').toLowerCase().replace(/\s+/g,' ').trim();
+const filmKey=f=>(f.title||'').toLowerCase().replace(/ё/g,'е').replace(/\s+/g,' ').trim();
 const $=id=>document.getElementById(id);
 
 /* ---------- память браузера ---------- */
@@ -1857,7 +1857,11 @@ function openFilm(id){
   $('fl-poster').innerHTML=posterHtml(f);
   $('fl-title').textContent=f.title;
   $('fl-meta').textContent=[f.age!=null?f.age+'+':null,f.duration?f.duration+' мин':null,(f.genres||[]).join(', ')||null].filter(Boolean).join(' · ');
-  $('fl-credit').textContent=[f.director?'реж. '+f.director:null,f.year||null,f.sticker||null].filter(Boolean).join(' · ');
+  // Один фильм может прийти из нескольких сетей с разной полнотой метаданных.
+  const kin=DATA.films.filter(x=>filmKey(x)===key);
+  const pick=(k)=>kin.map(x=>x[k]).find(v=>v!=null&&v!=='');
+  const dir=pick('director');
+  $('fl-credit').textContent=[dir?'реж. '+dir:null,pick('year')||null,pick('sticker')||null].filter(Boolean).join(' · ');
   const all=DATA.sessions.filter(same);
   const today=all.filter(s=>s.date===DATA.today);
   const emptyN=all.filter(s=>s.emptiness>=75).length;
