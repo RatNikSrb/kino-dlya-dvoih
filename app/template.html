@@ -2369,10 +2369,14 @@ function toast(msg){
   t.textContent=msg;t.classList.add('show');
   clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),3500);
 }
+let cityLoading=null;
 async function pollLive(){
-  if(!LIVE)return;
+  if(!LIVE||cityLoading)return;
+  const slug=state.city;
   try{
-    const fresh=await fetchJsonSafe(cityFile(state.city)+'?ts='+Date.now());
+    const fresh=await fetchJsonSafe(cityFile(slug)+'?ts='+Date.now());
+    // Город мог смениться (deep link), пока летел запрос: не перетираем его данными Москвы.
+    if(slug!==state.city||cityLoading)return;
     if(!fresh.generatedAt||fresh.generatedAt===DATA.generatedAt)return;
     if(fresh.films.some(f=>isKey(f.poster)&&!POSTERS[f.poster]))await loadPosters();
     for(const f of fresh.films)if(isKey(f.poster))f.poster=POSTERS[f.poster]||null;
@@ -2412,7 +2416,6 @@ function openCity(){
   renderCityList($('city-q').value);
   setTimeout(()=>$('city-q').focus(),80);
 }
-let cityLoading=null;
 async function loadCity(slug,{silent=false}={}){
   const meta=CITIES.find(c=>c.slug===slug);
   if(!meta)return false;
