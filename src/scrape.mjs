@@ -238,10 +238,25 @@ for (const b of buckets.values()) for (const c of b.cinemas) { delete c.needsGeo
 const mskNames = new Set(msk.cinemas.map((c) => norm(c.name)));
 const mskBucket = buckets.get('msk');
 if (mskBucket) {
-  const extraCins = mskBucket.cinemas.filter((c) => !mskNames.has(norm(c.name)));
+  let extraCins = mskBucket.cinemas.filter((c) => !mskNames.has(norm(c.name)));
   const extraIds = new Set(extraCins.map((c) => c.id));
-  const extraSes = mskBucket.sessions.filter((s) => extraIds.has(s.cinemaId));
-  const extraFilms = [...afFilms.values()].filter((f) => extraSes.some((s) => s.filmId === f.id));
+  let extraSes = mskBucket.sessions.filter((s) => extraIds.has(s.cinemaId));
+  let extraFilms = [...afFilms.values()].filter((f) => extraSes.some((s) => s.filmId === f.id));
+  let staleNote = null;
+  // Афиша недоступна — независимые кинотеатры берём из прошлого московского
+  // снимка, иначе Москва теряет половину кинотеатров на время блокировки.
+  if (!extraCins.length) {
+    const prev = prevShard('msk');
+    const afC = (prev?.cinemas ?? []).filter((c) => c.chain === 'afisha' && !mskNames.has(norm(c.name)));
+    if (afC.length) {
+      const ids = new Set(afC.map((c) => c.id));
+      extraCins = afC;
+      extraSes = (prev.sessions ?? []).filter((s) => ids.has(s.cinemaId));
+      const fids = new Set(extraSes.map((s) => s.filmId));
+      extraFilms = (prev.films ?? []).filter((f) => fids.has(f.id));
+      staleNote = 'Афиша недоступна в этом прогоне: кинотеатры вне сетей — из прошлого сбора';
+    }
+  }
   const addSes = extraSes;
   finalizeSessions(addSes, extraFilms, extraCins);
   msk.cinemas.push(...extraCins);
@@ -250,9 +265,9 @@ if (mskBucket) {
   msk.sessions.sort((a, b) => a.ts - b.ts);
   msk.sources.push({
     chain: 'afisha', name: afisha.chain.name, color: afisha.chain.color, site: afisha.chain.site,
-    status: addSes.length ? 'ok' : 'partial',
+    status: staleNote ? 'stale' : addSes.length ? 'ok' : 'partial',
     cinemas: extraCins.length, films: extraFilms.length, sessions: addSes.length,
-    note: 'кинотеатры вне открытых API сетей', ms: 0,
+    note: staleNote ?? 'кинотеатры вне открытых API сетей', ms: 0,
   });
   mskBucket.cinemas = []; mskBucket.sessions = [];
 }
