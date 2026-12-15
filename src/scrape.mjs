@@ -147,6 +147,8 @@ try {
   cityList = prevCities.map((c) => ({ slug: c.slug, name: c.name }));
 }
 for (const c of dnr.EXTRA_CITIES) if (!cityList.some((x) => x.slug === c.slug)) cityList.push(c);
+// Футер Афиши иногда теряет город: индекс не должен худеть из-за этого.
+for (const c of prevCities) if (!cityList.some((x) => x.slug === c.slug)) cityList.push({ slug: c.slug, name: c.name });
 log(`\n=== Афиша.ру: ${cityList.length} городов ===`);
 
 const buckets = new Map(cityList.map((c) => [c.slug, { name: c.name, cinemas: [], sessions: [], stale: null }]));
@@ -157,11 +159,11 @@ const afFilms = new Map();
 // живут на прошлом шарде, пока не дойдёт их очередь.
 const LIMIT = Number(process.env.AFISHA_LIMIT ?? 150);
 const ageH = (d) => (Date.now() - Date.parse(d?.generatedAt ?? 0)) / 3600000;
-// Московский обход Афиши выжигает лимит IP runner'а, поэтому пустые города
-// собираем до него: иначе они каждый прогон получают пустую страницу.
+// Луганск и города ДНР/Запорожья с пустым шардом идут сразу после столиц,
+// а не в общей очереди пустых: им нужен свежий IP runner'а.
 const BOOST_EMPTY = new Set(['lugansk', 'donetsk', ...dnr.EXTRA_CITIES.map((c) => c.slug)]);
 const priority = (slug) => {
-  if (slug === 'spb') return -2;
+  if (slug === 'spb' || slug === 'msk') return -2;
   const old = prevShard(slug);
   if (!old) return -1;
   if (!old.cinemas.length && !old.sessions.length) {
@@ -188,7 +190,7 @@ let done = 0;
 await pool(subset, async (city) => {
   const b = buckets.get(city.slug);
   try {
-    const r = await afisha.scrapeCity({ slug: city.slug, today, geo });
+    const r = await afisha.scrapeCity({ slug: city.slug, today, geo, parallel: city.slug === 'msk' ? 1 : 4 });
     for (const f of r.films) if (!afFilms.has(f.id)) afFilms.set(f.id, applyEnrich(f));
     for (const c of r.cinemas) {
       const target = buckets.get(c.citySlug) ?? b;

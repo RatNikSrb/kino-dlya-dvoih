@@ -140,7 +140,7 @@ export async function fetchGeo(url) {
   return { lat: Number(m[1]), lng: Number(m[2]), phone };
 }
 
-export async function scrapeCity({ slug, today, log = () => {}, geo = new Map() }) {
+export async function scrapeCity({ slug, today, log = () => {}, geo = new Map(), parallel = 4 }) {
   const sched = await fetchText(`${SITE}/${slug}/schedule_cinema/na-segodnya/`, { retries: 1 });
   const films = parseSchedule(sched, slug);
   const cinemas = [];
@@ -148,7 +148,7 @@ export async function scrapeCity({ slug, today, log = () => {}, geo = new Map() 
   // Страницы фильмов независимы: в крупных городах их десятки, последовательный
   // обход делал полный сбор страны в разы дольше.
   let i = 0;
-  await Promise.all(Array.from({ length: Math.min(4, films.length) }, async () => {
+  await Promise.all(Array.from({ length: Math.min(parallel, films.length) }, async () => {
     while (i < films.length) {
       const film = films[i++];
       try {
@@ -159,6 +159,9 @@ export async function scrapeCity({ slug, today, log = () => {}, geo = new Map() 
       } catch (e) {
         log(`  ${slug}/${film.sourceId}: ${e.message}`);
       }
+      // Москва — сотни страниц: вежливый последовательный обход не включает
+      // антибот Афиши, иначе пустые страницы получают все города после него.
+      if (parallel === 1) await new Promise((r) => setTimeout(r, 200));
     }
   }));
   return { chain, cinemas, films, sessions };
