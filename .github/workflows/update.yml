@@ -228,4 +228,10 @@ jobs:
           ")
           WAIT=$(( (250000 - AGE + 999) / 1000 ))
           if [ "$WAIT" -gt 0 ] && [ "$WAIT" -lt 600 ]; then sleep "$WAIT"; fi
-          gh workflow run update.yml -R "${{ github.repository }}" -f mode=auto
+          # gh иногда зависает на диспетчеризации: без таймаута шаг держит очередь
+          # concurrency до 45 минут и обновления встают. cron */5 — запасной путь.
+          if timeout 120 gh workflow run update.yml -R "${{ github.repository }}" -f mode=auto; then
+            echo "chained next run"
+          else
+            echo "chain dispatch timed out — cron */5 will pick up" >&2
+          fi
