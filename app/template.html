@@ -782,7 +782,7 @@ html[data-density=compact] .hero h1{font-size:25px}
 
   <footer class="foot">
     <div><b>Важно:</b> «пустота зала» — оценка по открытым данным сеанса, а не факт продаж. Точное число выкупленных мест кинотеатры показывают только при оформлении билета. Покупка открывается на сайте кинотеатра — без регистрации здесь.</div>
-    <div class="foot-src"><span><span id="st-cin">0</span> кинотеатров · <span id="st-ses">0</span> сеансов</span><span id="src-line" style="display:contents"></span></div>
+    <div class="foot-src"><span><span id="st-cin">0</span> <span id="st-cin-w">кинотеатров</span> · <span id="st-ses">0</span> <span id="st-ses-w">сеансов</span></span><span id="src-line" style="display:contents"></span></div>
   </footer>
 </div>
 
@@ -2332,7 +2332,9 @@ function render(){
 }
 function stamp(){
   $('st-cin').textContent=DATA.cinemas.length;
+  $('st-cin-w').textContent=plural(DATA.cinemas.length,'кинотеатр','кинотеатра','кинотеатров');
   $('st-ses').textContent=DATA.sessions.length;
+  $('st-ses-w').textContent=plural(DATA.sessions.length,'сеанс','сеанса','сеансов');
   const ageMin=Math.max(0,Math.round((now()-Date.parse(DATA.generatedAt))/60000));
   const txt='обновлено '+new Date(DATA.generatedAt).toLocaleString('ru-RU',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
   $('rail-status').innerHTML=(LIVE?`<span class="live-dot" title="данные обновляются автоматически ${state.city==='msk'?'каждые 5 минут':'каждый час'}"></span>`:'')+txt+
