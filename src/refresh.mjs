@@ -12,6 +12,10 @@ if (!existsSync(FILE)) {
   process.exit(2);
 }
 const data = JSON.parse(readFileSync(FILE, 'utf8'));
+if (!existsSync(p('dist/cities.json'))) {
+  console.log('индекса городов нет — нужен полный сбор');
+  process.exit(2);
+}
 const today = moscowToday();
 if (data.today !== today || !data.dates?.includes(today)) {
   console.log('сменился день — нужен полный сбор');

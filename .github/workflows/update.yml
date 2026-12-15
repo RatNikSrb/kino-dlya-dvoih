@@ -94,7 +94,7 @@ jobs:
           if [ "${{ github.event.inputs.mode }}" = "full" ]; then
             echo "skip=false" >> "$GITHUB_OUTPUT"
             echo "explicit full mode — scraping regardless of data age"
-          elif [ "$AGE" -lt 250000 ] && [ "$FULLAGE" -lt 3000000 ]; then
+          elif [ "$AGE" -lt 250000 ] && [ "$FULLAGE" -lt 3000000 ] && [ -f dist/cities.json ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
             echo "data is fresh (${AGE} ms, full ${FULLAGE} ms) — skipping scrape/deploy"
           else
@@ -114,7 +114,8 @@ jobs:
                 const d = JSON.parse(fs.readFileSync('dist/data.json', 'utf8'));
                 const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Moscow', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
                 const age = Date.now() - Date.parse(d.lastFullAt || 0);
-                console.log(d.today === today && age < 50 * 60000 ? 'fast' : 'full');
+                const citiesOk = fs.existsSync('dist/cities.json');
+                console.log(d.today === today && age < 50 * 60000 && citiesOk ? 'fast' : 'full');
               } catch { console.log('full'); }
             ")
           fi
