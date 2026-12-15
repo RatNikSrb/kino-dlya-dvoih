@@ -82,9 +82,21 @@ jobs:
               console.log(Date.now() - Date.parse(d.generatedAt));
             } catch { console.log(1e15); }
           ")
-          if [ "$AGE" -lt 250000 ]; then
+          FULLAGE=$(node -e "
+            try {
+              const d = require('./dist/data.json');
+              console.log(Date.now() - Date.parse(d.lastFullAt || 0));
+            } catch { console.log(1e15); }
+          ")
+          # Явный full всегда собирает. В auto пропускаем только если свежи и
+          # московские данные, и полный сбор: иначе цепочка fast-обновлений
+          # держит data.json свежим и города не пересобирались бы никогда.
+          if [ "${{ github.event.inputs.mode }}" = "full" ]; then
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+            echo "explicit full mode — scraping regardless of data age"
+          elif [ "$AGE" -lt 250000 ] && [ "$FULLAGE" -lt 3000000 ]; then
             echo "skip=true" >> "$GITHUB_OUTPUT"
-            echo "data is fresh (${AGE} ms) — skipping scrape/deploy"
+            echo "data is fresh (${AGE} ms, full ${FULLAGE} ms) — skipping scrape/deploy"
           else
             echo "skip=false" >> "$GITHUB_OUTPUT"
           fi
